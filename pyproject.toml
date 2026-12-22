@@ -28,7 +28,7 @@ classifiers = [
 ]
 dependencies = [
     "frozendict>=2.3.8",
-    "cbor2>=6.1.5",
+    "cbor2==6.1.5.post5",
     "frozenlist2>=1.0.0",
     "rply>=0.7.8",
     "python-secp256k1-cardano>=0.2.4",
@@ -59,14 +59,16 @@ dev = [
 
 [tool.uv.sources]
 # The cbor2 6.x (Rust core) fork with CBORTokenReader and strict decoding
-# options (theeldermillenial/cbor2#1). Temporary: replaced by the fork's
-# prebuilt wheels once they are published.
-cbor2 = { git = "https://github.com/theeldermillenial/cbor2", rev = "8f9f60319a664e0ea96e47f54f1a27373595ea7e" }
+# options, installed from the prebuilt wheels on its 6.1.5.post5 release.
+# Upstream PyPI cbor2 lacks those APIs, so the index is explicit: it serves
+# cbor2 only and nothing falls back to PyPI's cbor2.
+cbor2 = { index = "cbor2-fork" }
 
-[tool.uv.extra-build-variables]
-# setuptools-scm derives "6.1.5.post4.post3" (not PEP 440) for this untagged
-# commit; pin the version the fork's PR releases it as.
-cbor2 = { SETUPTOOLS_SCM_PRETEND_VERSION = "6.1.5.post5" }
+[[tool.uv.index]]
+name = "cbor2-fork"
+url = "https://github.com/theeldermillenial/cbor2/releases/expanded_assets/6.1.5.post5"
+format = "flat"
+explicit = true
 
 [tool.hatch.build.targets.sdist]
 include = ["uplc"]
