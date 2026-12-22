@@ -49,6 +49,7 @@ from uplc.cost_model import (
     default_builtin_cost_model_for_testing,
     default_cek_machine_cost_model_for_testing,
 )
+from uplc.semantics import NEWEST_SEMANTICS_VARIANT
 from uplc.tools import dumps, eval as uplc_eval, flatten, parse, unflatten
 from uplc.transformer.debrujin_variables import DeBrujinVariableTransformer
 
@@ -127,13 +128,16 @@ def _evaluate(program: Program):
     ``defaultCostModelParamsForTesting`` (``defaultCostModelParamsE``:
     ``builtinCostModelE.json`` and ``cekMachineCostsE.json``,
     ExBudgetingDefaults.hs:299-300 of plutus-core 1.71.0.0) and the newest
-    builtin semantics. The spent budget saturates at ``maxBound :: SatInt``.
+    builtin semantics (variant G). The spent budget saturates at ``maxBound :: SatInt``.
     """
     return uplc_eval(
         program,
         budget=UNLIMITED_BUDGET,
         cek_machine_cost_model=default_cek_machine_cost_model_for_testing(),
         builtin_cost_model=default_builtin_cost_model_for_testing(),
+        # ``def :: BuiltinSemanticsVariant DefaultFun`` = ``maxBound`` = G
+        # (PlutusConformance/CekEvaluator.hs:54-58, Builtins.hs:2564-2565).
+        semantics_variant=NEWEST_SEMANTICS_VARIANT,
     )
 
 
@@ -147,6 +151,9 @@ def test_eval(case: Path):
     expected = _read(case, ".uplc.expected")
     try:
         program = parse(source)
+        # mkCekEvaluator runs deBruijnTerm before evaluating and reports a
+        # free variable as a decode error (PlutusConformance/CekEvaluator.hs:62-66).
+        DeBrujinVariableTransformer().visit(program)
     except Exception as e:
         # The Haskell runner shows a parse failure as ``parse/decode error``.
         assert expected == PARSE_ERROR, f"uplc failed to parse: {e}"
@@ -162,7 +169,9 @@ def test_eval(case: Path):
     actual = Program(program.version, result)
     if _normalize(dumps(actual)) == _normalize(expected):
         return
-    assert _alpha_equivalent(actual, parse(expected)), (
+    # The machine returns closures with their environment; Haskell discharges
+    # it into the term. ``dumps`` discharges, so compare the printed result.
+    assert _alpha_equivalent(parse(dumps(actual)), parse(expected)), (
         f"result mismatch\n  expected: {_normalize(expected)}\n"
         f"  actual:   {_normalize(dumps(actual))}"
     )

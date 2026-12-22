@@ -64,6 +64,7 @@ from uplc.cost_model import (
 from uplc.ledger_api.param_name import param_names
 from uplc.ledger_api.versions import PlutusLedgerLanguage
 from uplc.machine import SAT_INT_MAX, argument_sizes
+from uplc.semantics import NEWEST_SEMANTICS_VARIANT
 from uplc.tools import (
     ScriptDecodeError,
     dumps,
@@ -85,6 +86,8 @@ def _evaluate(program: Program):
         budget=UNLIMITED,
         cek_machine_cost_model=default_cek_machine_cost_model_for_testing(),
         builtin_cost_model=default_builtin_cost_model_for_testing(),
+        # The goldens were recorded with ``uplc evaluate -S G``.
+        semantics_variant=NEWEST_SEMANTICS_VARIANT,
     )
 
 
@@ -362,10 +365,15 @@ def test_batch7_is_rejected_at_every_protocol_version(tag: int) -> None:
             assert e.value.kind == "CBORDeserialiseError"
 
 
-def test_batch7_has_no_denotation_yet() -> None:
-    """Tags 101-105 decode and parse, but uplc cannot run them yet (Haskell can, under variant G)."""
-    res = uplc_eval(parse("(program 1.1.0 [(builtin policies) (con value [])])"))
-    assert isinstance(res.result, NotImplementedError)
+def test_batch7_evaluates() -> None:
+    """Tags 101-105 run in the machine, as in Haskell's ``uplc``; their recorded
+    results are in tests/golden/semantics_variants.golden.json."""
+    res = uplc_eval(
+        parse("(program 1.1.0 [(builtin policies) (con value [])])"),
+        cek_machine_cost_model=default_cek_machine_cost_model_for_testing(),
+        builtin_cost_model=default_builtin_cost_model_for_testing(),
+    )
+    assert dumps(res.result) == "(con (list bytestring) [])"
 
 
 # --- Value and array constants -------------------------------------------------------
