@@ -1,0 +1,107 @@
+{
+ "array-bare": {
+  "haskell": "parse error",
+  "haskell_error": "uplc: \"array-bare.uplc\":1:27: | 1 | (program 1.1.0 (con array [1])) |                           ^ unknown parse error CallStack (from HasCallStack): error, called at executables/src/PlutusCore/Executable/Common.hs:296:7 in plutus-ledger-api-1.71.0.0-4F8e7ZOLLMVLsSJvlMl6W8-plutus-execlib:PlutusCore.E",
+  "program": "(program 1.1.0 (con array [1]))"
+ },
+ "array-empty": {
+  "flat_hex": "0101004bf201",
+  "haskell": "ok",
+  "program": "(program 1.1.0 (con (array integer) []))"
+ },
+ "array-nested": {
+  "flat_hex": "0101004bf2fca3a1",
+  "haskell": "ok",
+  "program": "(program 1.1.0 (con (array (array bool)) [[True], []]))"
+ },
+ "array-of-value": {
+  "flat_hex": "0101004bf3ab0101aa00810101000201",
+  "haskell": "ok",
+  "program": "(program 1.1.0 (con (array value) [[], [(#aa, [(#01, 1)])]]))"
+ },
+ "array-wrong-elem": {
+  "haskell": "parse error",
+  "haskell_error": "uplc: \"array-wrong-elem.uplc\":1:38: | 1 | (program 1.1.0 (con (array integer) [True])) |                                      ^ unexpected 'T' expecting '+', '-', ']', or integer CallStack (from HasCallStack): error, called at executables/src/PlutusCore/Executable/Common.hs:296:7 in plutus-ledger-ap",
+  "program": "(program 1.1.0 (con (array integer) [True]))"
+ },
+ "list-bare": {
+  "haskell": "parse error",
+  "haskell_error": "uplc: \"list-bare.uplc\":1:26: | 1 | (program 1.1.0 (con list [1])) |                          ^ unknown parse error CallStack (from HasCallStack): error, called at executables/src/PlutusCore/Executable/Common.hs:296:7 in plutus-ledger-api-1.71.0.0-4F8e7ZOLLMVLsSJvlMl6W8-plutus-execlib:PlutusCore.Exec",
+  "program": "(program 1.1.0 (con list [1]))"
+ },
+ "list-of-array": {
+  "flat_hex": "0101004bd6fc8302609061",
+  "haskell": "ok",
+  "program": "(program 1.1.0 (con (list (array integer)) [[1], [2, 3]]))"
+ },
+ "pair-value-array": {
+  "flat_hex": "0101004bdeddbf204081",
+  "haskell": "ok",
+  "program": "(program 1.1.0 (con (pair value (array integer)) ([], [1])))"
+ },
+ "value-dup-currency": {
+  "haskell": "parse error",
+  "haskell_error": "uplc: \"value-dup-currency.uplc\":1:65: | 1 | (program 1.1.0 (con value [(#aa, [(#01, 1)]), (#aa, [(#02, 1)])])) |                                                                 ^ Invalid literal value: currency symbols not strictly ascending CallStack (from HasCallStack): error, called at executable",
+  "program": "(program 1.1.0 (con value [(#aa, [(#01, 1)]), (#aa, [(#02, 1)])]))"
+ },
+ "value-empty-inner": {
+  "haskell": "parse error",
+  "haskell_error": "uplc: \"value-empty-inner.uplc\":1:36: | 1 | (program 1.1.0 (con value [(#aa, [])])) |                                    ^ Empty token list not allowed CallStack (from HasCallStack): error, called at executables/src/PlutusCore/Executable/Common.hs:296:7 in plutus-ledger-api-1.71.0.0-4F8e7ZOLLMVLsSJvl",
+  "program": "(program 1.1.0 (con value [(#aa, [])]))"
+ },
+ "value-list-type": {
+  "flat_hex": "0101004bd7ad01aa00810101000201",
+  "haskell": "ok",
+  "program": "(program 1.1.0 (con (list value) [[(#aa, [(#01, 1)])]]))"
+ },
+ "value-long-currency": {
+  "haskell": "parse error",
+  "haskell_error": "uplc: \"value-long-currency.uplc\":1:96: | 1 | (program 1.1.0 (con value [(#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, [(#01, 1)])])) |                                                                                                ^ Currency ID too long CallStack (from HasCall",
+  "program": "(program 1.1.0 (con value [(#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, [(#01, 1)])]))"
+ },
+ "value-long-token": {
+  "haskell": "parse error",
+  "haskell_error": "uplc: \"value-long-token.uplc\":1:103: | 1 | (program 1.1.0 (con value [(#aa, [(#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, 1)])])) |                                                                                                       ^ Token ID too long CallStack (from HasCa",
+  "program": "(program 1.1.0 (con value [(#aa, [(#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, 1)])]))"
+ },
+ "value-ok": {
+  "flat_hex": "0101004ea1008100024101aa008101010001810102000401",
+  "haskell": "ok",
+  "program": "(program 1.1.0 (con value [(#, [(#, 1)]), (#aa, [(#01, -1), (#02, 2)])]))"
+ },
+ "value-qty-max": {
+  "flat_hex": "0101004ea101aa0081010100feffffffffffffffffffffffffffffffffff0301",
+  "haskell": "ok",
+  "program": "(program 1.1.0 (con value [(#aa, [(#01, 170141183460469231731687303715884105727)])]))"
+ },
+ "value-qty-min": {
+  "flat_hex": "0101004ea101aa0081010100ffffffffffffffffffffffffffffffffffff0301",
+  "haskell": "ok",
+  "program": "(program 1.1.0 (con value [(#aa, [(#01, -170141183460469231731687303715884105728)])]))"
+ },
+ "value-qty-too-big": {
+  "haskell": "parse error",
+  "haskell_error": "uplc: \"value-qty-too-big.uplc\":1:80: | 1 | (program 1.1.0 (con value [(#aa, [(#01, 170141183460469231731687303715884105728)])])) |                                                                                ^ Quantity out of bounds CallStack (from HasCallStack): error, called at executables/src/P",
+  "program": "(program 1.1.0 (con value [(#aa, [(#01, 170141183460469231731687303715884105728)])]))"
+ },
+ "value-qty-too-small": {
+  "haskell": "parse error",
+  "haskell_error": "uplc: \"value-qty-too-small.uplc\":1:81: | 1 | (program 1.1.0 (con value [(#aa, [(#01, -170141183460469231731687303715884105729)])])) |                                                                                 ^ Quantity out of bounds CallStack (from HasCallStack): error, called at executables/s",
+  "program": "(program 1.1.0 (con value [(#aa, [(#01, -170141183460469231731687303715884105729)])]))"
+ },
+ "value-unsorted-currency": {
+  "haskell": "parse error",
+  "haskell_error": "uplc: \"value-unsorted-currency.uplc\":1:65: | 1 | (program 1.1.0 (con value [(#bb, [(#01, 1)]), (#aa, [(#01, 1)])])) |                                                                 ^ Invalid literal value: currency symbols not strictly ascending CallStack (from HasCallStack): error, called at execu",
+  "program": "(program 1.1.0 (con value [(#bb, [(#01, 1)]), (#aa, [(#01, 1)])]))"
+ },
+ "value-unsorted-token": {
+  "haskell": "parse error",
+  "haskell_error": "uplc: \"value-unsorted-token.uplc\":1:56: | 1 | (program 1.1.0 (con value [(#aa, [(#02, 1), (#01, 1)])])) |                                                        ^ Invalid literal value: token names not strictly ascending CallStack (from HasCallStack): error, called at executables/src/PlutusCore/Exec",
+  "program": "(program 1.1.0 (con value [(#aa, [(#02, 1), (#01, 1)])]))"
+ },
+ "value-zero": {
+  "haskell": "parse error",
+  "haskell_error": "uplc: \"value-zero.uplc\":1:42: | 1 | (program 1.1.0 (con value [(#aa, [(#01, 0)])])) |                                          ^ Token quantities of zero are not allowed CallStack (from HasCallStack): error, called at executables/src/PlutusCore/Executable/Common.hs:296:7 in plutus-ledger-api-1.71.0.",
+  "program": "(program 1.1.0 (con value [(#aa, [(#01, 0)])]))"
+ }
+}

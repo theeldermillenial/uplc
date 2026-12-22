@@ -14,6 +14,10 @@ Modules:
 * :mod:`~uplc.ledger_api.param_name`: ``PlutusLedgerApi.Common.ParamName`` and
   ``PlutusLedgerApi.V{1,2,3,4}.ParamName`` (cost-model parameter names in
   on-chain order, ``tagWithParamNames``).
+* :mod:`~uplc.ledger_api.machine_parameters`: the builtin semantics variant,
+  cost models and builtin caser a script is evaluated with
+  (``PlutusLedgerApi.V*.EvaluationContext``, ``PlutusLedgerApi.MachineParameters``,
+  ``defaultCaserBuiltinFor``). Not ported from vibe-node.
 
 :func:`uplc.tools.unflatten` uses :mod:`~uplc.ledger_api.versions` for the
 ``deserialiseScript`` checks when it is given a ledger language and a protocol

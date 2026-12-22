@@ -79,10 +79,11 @@ class Parser:
             "program : PAREN_OPEN PROGRAM version expression PAREN_CLOSE"
         )
         def program(p):
+            # Haskell's parser takes any version (PlutusCore/Parser/ParserCommon.hs:206-212);
+            # only constr/case are checked against it (UntypedPlutusCore/Parser.hs:79,92).
+            # Which versions a ledger language accepts is checked on deserialisation
+            # (uplc.ledger_api.versions).
             version = tuple(map(int, p[2].split(".")))
-            assert (
-                version in PLUTUS_VERSIONS
-            ), "Invalid plutus version (must be 1.0.0 or 1.1.0)"
             return ast.Program(version, p[3])
 
         @self.pg.production("version : NUMBER DOT NUMBER DOT NUMBER")
@@ -210,8 +211,10 @@ class Parser:
                 return ast.PlutusData()
             if name == "value":
                 return ast.BuiltinValue(())
-            if name == "array":
-                return ast.BuiltinList([], ast.PlutusData())  # default element type
+            if name in ("list", "array", "pair"):
+                # DefaultUniProtoList/ProtoArray/ProtoPair are not of kind *:
+                # a constant needs the applied type (checkStar).
+                raise SyntaxError(f"Builtin type {name} needs type arguments")
             raise SyntaxError(f"Unknown builtin type {name}")
 
         @self.pg.production("constanttype : name CARET_OPEN constanttype CARET_CLOSE")
@@ -529,7 +532,10 @@ def wrap_builtin_type(typ: ast.Constant, val):
     if isinstance(typ, ast.BuiltinString):
         assert isinstance(val, str), f"Expected str but found {type(val)}"
     if isinstance(typ, ast.BuiltinInteger):
-        assert isinstance(val, int), f"Expected int but found {type(val)}"
+        # bool is a subclass of int in Python: (con integer True) is a type error.
+        assert isinstance(val, int) and not isinstance(
+            val, bool
+        ), f"Expected int but found {type(val)}"
     if isinstance(typ, ast.BuiltinBool):
         assert isinstance(val, bool), f"Expected bool but found {type(val)}"
     return typ.__class__(val)
