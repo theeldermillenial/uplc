@@ -13,3 +13,36 @@ repository come from other projects, under the terms listed here.
   Version 2.0; the licence and the upstream `NOTICE` are next to the files.
 * `examples/acceptance_tests/` is an earlier copy of the same test cases (see
   the `README.md` and `LICENSE` in that directory).
+
+## Plutus sources and recorded answers (Apache-2.0)
+
+* `tests/plutus_sources/1.71.0.0/` holds unmodified copies of the plutus
+  sources the tests read their expectations from (`DataStability.hs`,
+  `Builtins.hs`, `Universe.hs`, `Version.hs`, `CostModelInterface.hs`,
+  `Common/Versions.hs`, `Common/ProtocolVersions.hs`, the `ParamName.hs`
+  modules and `costModelParamNames.golden.txt`), taken from
+  [IntersectMBO/plutus](https://github.com/IntersectMBO/plutus) at tag
+  `1.71.0.0` (commit `261766ad1d582bce8c86bad1af7a3b0e5355b21c`), with the
+  upstream `LICENSE.md` and `NOTICE.md`. Copyright 2024 Intersect MBO,
+  licensed under the Apache License, Version 2.0.
+* `tests/golden/data_oracle_1.71.0.0.json` and
+  `tests/golden/flat_mutations.golden.json` record the outputs of the plutus
+  1.71.0.0 `uplc` executable on the inputs those tests build.
+
+## Code ported from SteelSwap/vibe-node (MIT)
+
+The following were ported from [SteelSwap/vibe-node](https://github.com/SteelSwap/vibe-node)
+(which is AGPL-3.0) and released under the MIT licence by the copyright holder
+for inclusion in uplc:
+
+| uplc file | vibe-node source |
+|---|---|
+| `uplc/data_codec.py` | #182, `packages/vibe-cardano/src/vibe/cardano/plutus/core/data.py@d537438` |
+| `uplc/flat_decoder.py` (decoder), `uplc/flat_encoder.py` (`encode_program`) | #183, `packages/vibe-cardano/src/vibe/cardano/plutus/core/flat.py@0bd9fdc` |
+| `uplc/universe.py` | #183, `packages/vibe-cardano/src/vibe/cardano/plutus/core/universe.py@0bd9fdc` |
+| `uplc/value.py` | #183, `packages/vibe-cardano/src/vibe/cardano/plutus/core/value.py@0bd9fdc` |
+| builtin tags 87-105 in `uplc/ast.py` | #183, `packages/vibe-cardano/src/vibe/cardano/plutus/core/default_fun.py@0bd9fdc` |
+| `uplc/ledger_api/` | #181, `packages/vibe-cardano/src/vibe/cardano/plutus/ledger_api/*.py@8ba5575` |
+| `tests/test_data_codec.py`, `tests/haskell_data.py`, `tests/data_oracle_cases.py` | #182, `packages/vibe-cardano/tests/plutus/core/test_data_*.py`, `src/vibe/cardano/testing/{haskell_data,plutus_data_oracle}.py@d537438` |
+| `tests/test_flat_hooks.py`, `tests/test_flat_mutations.py` | #183, `packages/vibe-cardano/tests/plutus/core/test_flat_*.py@0bd9fdc` |
+| `tests/test_ledger_api_versions.py`, `tests/test_ledger_api_param_name.py` | #181, `packages/vibe-cardano/tests/plutus/ledger_api/test_{versions,param_name}.py@8ba5575` |
