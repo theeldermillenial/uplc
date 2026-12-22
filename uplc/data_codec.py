@@ -69,6 +69,7 @@ __all__ = [
     "decode_data_at",
     "encode_data",
     "memory_usage",
+    "node_count",
     "serialise_data",
 ]
 
@@ -702,5 +703,32 @@ def memory_usage(d: PlutusData) -> int:
                 stack.append(key)
                 stack.append(val)
         else:
+            raise TypeError(f"not a Plutus Data value: {type(x).__name__}")
+    return min(total, _MAX_SAT_INT)
+
+
+def node_count(d: PlutusData) -> int:
+    """The ``ExMemoryUsage DataNodeCount`` measure: the number of ``Data`` nodes.
+
+    Haskell (plutus-core 1.71.0.0,
+    ``PlutusCore/Evaluation/Machine/ExMemoryUsage.hs:400-413``): every node,
+    leaf or not, counts 1; ``unValueData`` is costed by it. Saturates like
+    ``SatInt``. Iterative.
+    """
+    total = 0
+    stack: list[object] = [d]
+    while stack:
+        x = stack.pop()
+        k = _kind(type(x))
+        total += 1
+        if k == _CONSTR:
+            stack.extend(x.fields)  # type: ignore[attr-defined]
+        elif k == _LIST:
+            stack.extend(x.value)  # type: ignore[attr-defined]
+        elif k == _MAP:
+            for key, val in x.value:  # type: ignore[attr-defined]
+                stack.append(key)
+                stack.append(val)
+        elif k not in (_INT, _BYTES):
             raise TypeError(f"not a Plutus Data value: {type(x).__name__}")
     return min(total, _MAX_SAT_INT)

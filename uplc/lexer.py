@@ -1,7 +1,9 @@
 from rply import LexerGenerator
 import regex as re
 
-TEXT_REGEX = re.compile(r'"(([^\n\r"]|(?<!\\)(\\\\)*\\")*(?<!\\)(\\\\)*)"')
+# Haskell's string literals (megaparsec ``charLiteral``) may contain raw
+# newlines and tabs (plutus-conformance builtin/parser/string/string-07).
+TEXT_REGEX = re.compile(r'"(([^"]|(?<!\\)(\\\\)*\\")*(?<!\\)(\\\\)*)"')
 
 
 def strip_comments(s: str):
