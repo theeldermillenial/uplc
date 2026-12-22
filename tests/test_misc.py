@@ -1533,12 +1533,14 @@ class MiscTest(unittest.TestCase):
         )
 
     def test_parse(self):
-        p = parse("""
+        p = parse(
+            """
 (program
   1.0.0
   [ [ [ (force (delay [(lam i_0 (con integer 2)) (con bytestring #02)])) (builtin addInteger) ] (error) ] (con pair<list<integer>,unit> [[],()]) ]
 )
-        """)
+        """
+        )
         print(dumps(p))
 
     @parameterized.expand(
@@ -2139,6 +2141,7 @@ class TestV3StrictMode(unittest.TestCase):
         """Clean program passes with strict=True."""
         from uplc.tools import flatten, unflatten
         from uplc.ast import Program, BuiltinInteger
+
         prog = Program((1, 0, 0), BuiltinInteger(42))
         cbor_bytes = flatten(prog)
         result = unflatten(cbor_bytes, strict=True)
@@ -2148,12 +2151,14 @@ class TestV3StrictMode(unittest.TestCase):
         """Program with trailing bytes rejected when strict=True."""
         from uplc.tools import flatten, unflatten
         from uplc.ast import Program, BuiltinInteger
+
         prog = Program((1, 0, 0), BuiltinInteger(42))
         cbor_bytes = flatten(prog)
         # Append garbage
         import cbor2
+
         inner = cbor2.loads(cbor_bytes)
-        padded = inner + b'\xde\xad'
+        padded = inner + b"\xde\xad"
         bad_cbor = cbor2.dumps(padded)
         with self.assertRaises(ValueError):
             unflatten(bad_cbor, strict=True)
@@ -2162,11 +2167,13 @@ class TestV3StrictMode(unittest.TestCase):
         """Trailing bytes allowed when strict=False (default)."""
         from uplc.tools import flatten, unflatten
         from uplc.ast import Program, BuiltinInteger
+
         prog = Program((1, 0, 0), BuiltinInteger(42))
         cbor_bytes = flatten(prog)
         import cbor2
+
         inner = cbor2.loads(cbor_bytes)
-        padded = inner + b'\xde\xad'
+        padded = inner + b"\xde\xad"
         bad_cbor = cbor2.dumps(padded)
         # Should not raise with strict=False
         result = unflatten(bad_cbor, strict=False)
@@ -2180,6 +2187,7 @@ class TestMiscBugfixes(unittest.TestCase):
         """Unknown builtin in cost model raises RuntimeError, not Budget(0,0)."""
         from uplc.machine import budget_cost_of_op_on_model
         from uplc.cost_model import BuiltinCostModel
+
         empty_model = BuiltinCostModel({}, {})
         with self.assertRaises(RuntimeError):
             budget_cost_of_op_on_model(empty_model, "NONEXISTENT_BUILTIN")
@@ -2187,6 +2195,7 @@ class TestMiscBugfixes(unittest.TestCase):
     def test_file_extension_check(self):
         """cost_model.py checks .json not json."""
         from pathlib import Path
+
         p = Path("test.json")
         self.assertEqual(p.suffix, ".json")
 
@@ -2215,6 +2224,7 @@ class TestTypeCoercionAndCase(unittest.TestCase):
         uses: choice [True <$ symbol "True", False <$ symbol "False"]
         """
         from uplc.tools import parse
+
         with self.assertRaises(Exception):
             parse("(program 1.0.0 (con bool 0))")
 
@@ -2225,6 +2235,7 @@ class TestTypeCoercionAndCase(unittest.TestCase):
         uses: void (symbol "(" *> symbol ")")
         """
         from uplc.tools import parse
+
         prog = parse("(program 1.0.0 (con unit ()))")
         self.assertIsNotNone(prog)
         with self.assertRaises(Exception):
@@ -2233,16 +2244,23 @@ class TestTypeCoercionAndCase(unittest.TestCase):
     def test_case_on_bool_true(self):
         """case on True selects branch 1."""
         from uplc.tools import eval, parse
-        prog = parse("(program 1.1.0 (case (con bool True) (con integer 10) (con integer 20)))")
+
+        prog = parse(
+            "(program 1.1.0 (case (con bool True) (con integer 10) (con integer 20)))"
+        )
         result = eval(prog)
         self.assertEqual(result.result.value, 20)
 
     def test_case_on_bool_false(self):
         """case on False selects branch 0."""
         from uplc.tools import eval, parse
-        prog = parse("(program 1.1.0 (case (con bool False) (con integer 10) (con integer 20)))")
+
+        prog = parse(
+            "(program 1.1.0 (case (con bool False) (con integer 10) (con integer 20)))"
+        )
         result = eval(prog)
         self.assertEqual(result.result.value, 10)
+
 
 class TestParserTypeKeywords(unittest.TestCase):
     """Tests for type keyword aliases.
@@ -2259,6 +2277,7 @@ class TestParserTypeKeywords(unittest.TestCase):
     def test_parse_array_alias(self):
         """'array' accepted as alias for 'list' per Haskell defaultUni."""
         from uplc.tools import parse
+
         # Aiken dialect: array<integer>
         prog = parse("(program 1.0.0 (con (list integer) []))")
         self.assertIsNotNone(prog)
@@ -2266,6 +2285,7 @@ class TestParserTypeKeywords(unittest.TestCase):
     def test_boolean_is_not_valid(self):
         """'boolean' is NOT a valid type keyword — only 'bool'."""
         from uplc.tools import parse
+
         with self.assertRaises(Exception):
             parse("(program 1.0.0 (con boolean True))")
 
@@ -2276,33 +2296,39 @@ class TestVersionEnforcer(unittest.TestCase):
     def test_parse_constr_rejected_in_v1(self):
         """constr in program version 1.0.0 raises SyntaxError."""
         from uplc.tools import parse
+
         with self.assertRaises(SyntaxError):
             parse("(program 1.0.0 (constr 0))")
 
     def test_parse_case_rejected_in_v1(self):
         """case in program version 1.0.0 raises SyntaxError."""
         from uplc.tools import parse
+
         with self.assertRaises(SyntaxError):
             parse("(program 1.0.0 (case (con integer 1)))")
 
     def test_parse_constr_in_v3(self):
         """constr works in 1.1.0."""
         from uplc.tools import parse
+
         prog = parse("(program 1.1.0 (constr 0))")
         self.assertIsNotNone(prog)
 
     def test_parse_case_in_v3(self):
         """case works in 1.1.0."""
         from uplc.tools import parse
-        prog = parse("(program 1.1.0 (case (con bool True) (con integer 1) (con integer 0)))")
+
+        prog = parse(
+            "(program 1.1.0 (case (con bool True) (con integer 1) (con integer 0)))"
+        )
         self.assertIsNotNone(prog)
 
     def test_negative_constr_tag_rejected(self):
         """Negative constructor tags raise SyntaxError."""
         from uplc.tools import parse
+
         with self.assertRaises((SyntaxError, AssertionError)):
             parse("(program 1.1.0 (constr -5 (con integer 1)))")
-
 
 
 class TestBuiltinVersionEnforcement(unittest.TestCase):
@@ -2320,6 +2346,7 @@ class TestBuiltinVersionEnforcement(unittest.TestCase):
         """AddInteger (ID 0) in v1.0.0 program passes."""
         from uplc.transformer.builtin_version_enforcer import BuiltinVersionEnforcer
         from uplc.tools import parse
+
         prog = parse("(program 1.0.0 (builtin addInteger))")
         BuiltinVersionEnforcer().visit(prog)
 
@@ -2331,6 +2358,7 @@ class TestBuiltinVersionEnforcement(unittest.TestCase):
         """
         from uplc.transformer.builtin_version_enforcer import BuiltinVersionEnforcer
         from uplc.tools import parse
+
         prog = parse("(program 1.0.0 (builtin serialiseData))")
         BuiltinVersionEnforcer().visit(prog)
 
@@ -2341,6 +2369,7 @@ class TestBuiltinVersionEnforcement(unittest.TestCase):
             UnsupportedBuiltin,
         )
         from uplc.tools import parse
+
         prog = parse("(program 1.0.0 (builtin bls12_381_G1_add))")
         with self.assertRaises(UnsupportedBuiltin):
             BuiltinVersionEnforcer().visit(prog)
@@ -2349,6 +2378,7 @@ class TestBuiltinVersionEnforcement(unittest.TestCase):
         """Bls12_381_G1_add in v1.1.0 program passes."""
         from uplc.transformer.builtin_version_enforcer import BuiltinVersionEnforcer
         from uplc.tools import parse
+
         prog = parse("(program 1.1.0 (builtin bls12_381_G1_add))")
         # Should not raise
         BuiltinVersionEnforcer().visit(prog)

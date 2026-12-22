@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
       fail-fast: true
     needs:
       - check-run
@@ -64,11 +64,11 @@ jobs:
       uses: astral-sh/setup-uv@v6
 
     - name: Install project
+      # cbor2 comes from the prebuilt wheels of the cbor2 6.x fork's
+      # 6.1.5.post5 release (explicit uv index in pyproject.toml); no Rust
+      # toolchain is needed.
       run: |
         uv sync --dev
-        uv run python -c "from importlib.metadata import version; print(version('cbor2'))" > .cbor2_version
-        CBOR2_VERSION=$(cat .cbor2_version)
-        CBOR2_BUILD_C_EXTENSION=0 uv pip install --no-binary cbor2 "cbor2==$CBOR2_VERSION" --force-reinstall
 
     - name: Install secp256k1-py
       run: uv pip install python-secp256k1-cardano

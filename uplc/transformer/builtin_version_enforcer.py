@@ -7,6 +7,12 @@ PlutusV2 scripts cannot use BLS builtins (V3+), etc.
 
 This enforcement happens at deserialization time (flat decoding),
 not at textual parsing time.
+
+This visitor is a coarse, program-version-only check. For the ledger's exact
+rules (availability by ledger language *and* protocol version, constant type
+and ``constr`` bounds, ``RemainderError``), decode with
+``uplc.tools.unflatten(..., ledger_language=..., protocol_version=...)``,
+which uses the tables in :mod:`uplc.ledger_api.versions`.
 """
 
 from ..ast import BuiltIn, BuiltInFun, Program

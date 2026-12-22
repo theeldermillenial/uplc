@@ -17,9 +17,8 @@ import cbor2
 import frozendict
 from bitstring import BitArray
 from frozenlist2 import frozenlist
+import nacl.bindings
 import nacl.exceptions
-from pycardano.crypto.bip32 import BIP32ED25519PublicKey
-from pycardano.serialization import IndefiniteFrozenList, IndefiniteList
 from Crypto.Hash import keccak
 from Crypto.Hash.RIPEMD160 import RIPEMD160Hash
 
@@ -58,6 +57,45 @@ def pyblst():
             "BLS extensions not installed. Run 'pip install \"uplc[bls]\"', 'pip install pyblst' or 'uv sync --dev' for bls primitive support."
         )
     return pyblst
+
+
+class IndefiniteList:
+    """Items that CBOR-encode as an indefinite-length array (with :func:`default_encoder`).
+
+    Only used by the legacy :meth:`PlutusData.to_cbor` representation; the
+    ``Data`` codec in :mod:`uplc.data_codec` does not need it. Deliberately not
+    a ``list`` subclass: cbor2 encodes list subclasses as plain arrays without
+    consulting the ``default`` hook.
+    """
+
+    __slots__ = ("items",)
+
+    def __init__(self, items=()):
+        self.items = list(items)
+
+    def __iter__(self):
+        return iter(self.items)
+
+    def __len__(self):
+        return len(self.items)
+
+    def __getitem__(self, item):
+        return self.items[item]
+
+    def __eq__(self, other):
+        if isinstance(other, IndefiniteList):
+            return self.items == other.items
+        return NotImplemented
+
+    def __hash__(self):
+        return hash(tuple(self.items))
+
+    def freeze(self):
+        """Compatibility no-op (the pycardano class of the same name had it)."""
+        return self
+
+
+IndefiniteFrozenList = IndefiniteList
 
 
 class UPLCDialect(enum.Enum):
@@ -469,8 +507,99 @@ class BuiltinList(Constant):
             return BuiltinList(self.values[item], self.sample_value)
 
 
+@dataclass(frozen=True, init=False, eq=False)
+class BuiltinArray(Constant):
+    """A constant of type ``(array a)`` (``DefaultUniArray``, builtin batch 6).
+
+    Haskell: ``Data.Vector.Strict.Vector`` in ``PlutusCore.Default.Universe``.
+    Like :class:`BuiltinList`, it carries its element type as a sample
+    element. In flat, an array is encoded as a list.
+    """
+
+    values: List[Constant]
+    sample_value: Constant
+
+    def __init__(self, values, sample_value=None):
+        object.__setattr__(self, "values", frozenlist(values))
+        if not values:
+            assert (
+                sample_value is not None
+            ), "Need to provide a sample value for empty arrays to infer the type"
+            object.__setattr__(self, "sample_value", sample_value)
+        else:
+            object.__setattr__(self, "sample_value", values[0])
+
+    def typestring(self, dialect=UPLCDialect.Plutus):
+        if dialect == UPLCDialect.LegacyAiken:
+            return f"array<{self.sample_value.typestring(dialect=dialect)}>"
+        return f"(array {self.sample_value.typestring(dialect=dialect)})"
+
+    def valuestring(self, dialect=UPLCDialect.Plutus):
+        return f"[{', '.join(v.valuestring(dialect=dialect) for v in self.values)}]"
+
+    def ex_mem(self) -> int:
+        # instance ExMemoryUsage (Vector a): the number of elements.
+        return len(self.values)
+
+    def __eq__(self, other):
+        if not isinstance(other, BuiltinArray):
+            return NotImplemented
+        return self.values == other.values and self.typestring() == other.typestring()
+
+    def __hash__(self):
+        return hash((BuiltinArray, tuple(self.values)))
+
+    def __getitem__(self, item):
+        return self.values[item]
+
+
+@dataclass(frozen=True)
+class BuiltinValue(Constant):
+    """A constant of type ``value`` (``PlutusCore.Value.Value``, builtin batch 6).
+
+    ``entries`` is ``((currency, ((token, quantity), ...)), ...)`` in strictly
+    ascending key order; build one with :func:`uplc.value.build_value_with`,
+    which enforces Haskell's invariants.
+    """
+
+    entries: tuple = ()
+
+    def typestring(self, dialect=UPLCDialect.Plutus):
+        return "value"
+
+    def valuestring(self, dialect=UPLCDialect.Plutus):
+        return (
+            "["
+            + ", ".join(
+                f"(#{c.hex()}, ["
+                + ", ".join(f"(#{t.hex()}, {q})" for t, q in tokens)
+                + "])"
+                for c, tokens in self.entries
+            )
+            + "]"
+        )
+
+    def ex_mem(self) -> int:
+        # instance ExMemoryUsage Value: Value.totalSize, the number of entries.
+        return sum(len(tokens) for _, tokens in self.entries)
+
+
 @dataclass(frozen=True)
 class PlutusData(Constant):
+    # Equality, hashing and the memory measure are iterative
+    # (uplc.data_codec): Data can be nested deeper than Python's recursion limit.
+    def __eq__(self, other):
+        if not isinstance(other, PlutusData):
+            return NotImplemented
+        return _data_codec.data_eq(self, other)
+
+    def __ne__(self, other):
+        eq = self.__eq__(other)
+        return eq if eq is NotImplemented else not eq
+
+    def __hash__(self):
+        return _data_codec.data_hash(self)
+
     def dumps(self, dialect=UPLCDialect.Plutus):
         internal_string = self.valuestring(dialect=dialect)
         if dialect == UPLCDialect.Plutus:
@@ -497,14 +626,15 @@ class PlutusData(Constant):
         raise NotImplementedError
 
     def ex_mem(self) -> int:
-        return 4 + self.d_ex_mem()
+        """``ExMemoryUsage Data`` (``sizeData``), computed iteratively."""
+        return _data_codec.memory_usage(self)
 
     def d_ex_mem(self) -> int:
         """Ex-Mem without the constant 4 cost for deconstruction"""
-        raise NotImplementedError()
+        return self.ex_mem() - 4
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class PlutusAtomic(PlutusData):
     value: Any
 
@@ -512,7 +642,7 @@ class PlutusAtomic(PlutusData):
         return self
 
 
-@dataclass(frozen=True, eq=True)
+@dataclass(frozen=True, eq=False)
 class PlutusInteger(PlutusAtomic):
     value: int
 
@@ -526,7 +656,7 @@ class PlutusInteger(PlutusAtomic):
         return BuiltinInteger(self.value).ex_mem()
 
 
-@dataclass(frozen=True, eq=True)
+@dataclass(frozen=True, eq=False)
 class PlutusByteString(PlutusAtomic):
     value: bytes
 
@@ -540,7 +670,7 @@ class PlutusByteString(PlutusAtomic):
         return BuiltinByteString(self.value).ex_mem()
 
 
-@dataclass(frozen=True, eq=True)
+@dataclass(frozen=True, eq=False)
 class PlutusList(PlutusData):
     value: Union[List[PlutusData], frozenlist]
 
@@ -560,7 +690,7 @@ class PlutusList(PlutusData):
         return sum(v.ex_mem() for v in self.value)
 
 
-@dataclass(frozen=True, eq=True)
+@dataclass(frozen=True, eq=False)
 class PlutusMap(PlutusData):
     """Plutus Data map — preserves duplicate keys and insertion order.
 
@@ -603,9 +733,7 @@ class PlutusMap(PlutusData):
         )
 
     def to_json(self):
-        return {
-            "map": [{"k": k.to_json(), "v": v.to_json()} for k, v in self.items()]
-        }
+        return {"map": [{"k": k.to_json(), "v": v.to_json()} for k, v in self.items()]}
 
     def plutus_valuestring(self):
         recursive_val_strings = (
@@ -618,7 +746,7 @@ class PlutusMap(PlutusData):
         return sum(v.ex_mem() + k.ex_mem() for k, v in self.items())
 
 
-@dataclass(frozen=True, eq=True)
+@dataclass(frozen=True, eq=False)
 class PlutusConstr(PlutusData):
     constructor: int
     fields: Union[List[PlutusData], frozenlist]
@@ -629,7 +757,6 @@ class PlutusConstr(PlutusData):
     def to_cbor(self):
         if self.fields:
             fields = IndefiniteFrozenList([f.to_cbor() for f in self.fields])
-            fields.freeze()
         else:
             fields = []
         if 0 <= self.constructor < 7:
@@ -659,7 +786,15 @@ def _int_to_bytes(x: int):
 def default_encoder(
     encoder: cbor2.CBOREncoder, value: Union[PlutusData, IndefiniteList]
 ):
-    """A fallback function that encodes PlutusData objects"""
+    """A cbor2 ``default`` hook that encodes PlutusData objects.
+
+    A ``PlutusData`` value is written with :func:`uplc.data_codec.encode_data`
+    (byte-for-byte ``PlutusCore.Data.encodeData``); the other branches serve
+    the legacy :meth:`PlutusData.to_cbor` representation.
+    """
+    if isinstance(value, PlutusData) and type(value) is not PlutusData:
+        encoder.write(_data_codec.encode_data(value))
+        return
     if isinstance(value, IndefiniteList):
         # Currently, cbor2 doesn't support indefinite list, therefore we need special
         # handling here to explicitly write header (b'\x9f'), each body item, and footer (b'\xff') to
@@ -683,7 +818,7 @@ def default_encoder(
         n = len(pairs)
         # Write definite-length CBOR map header (major type 5)
         if n < 24:
-            encoder.write(bytes([0xa0 | n]))
+            encoder.write(bytes([0xA0 | n]))
         elif n < 0x100:
             encoder.write(b"\xb8" + n.to_bytes(1, "big"))
         elif n < 0x10000:
@@ -728,6 +863,9 @@ def default_encoder(
 
 
 def plutus_cbor_dumps(x):
+    """CBOR-encode ``x``; a ``PlutusData`` value is encoded exactly as Haskell's ``encodeData``."""
+    if isinstance(x, PlutusData):
+        return _data_codec.encode_data(x)
     return cbor2.dumps(x, default=default_encoder)
 
 
@@ -762,8 +900,14 @@ def data_from_cbortag(cbor) -> PlutusData:
 
 
 def data_from_cbor(cbor: bytes) -> PlutusData:
-    raw_datum = cbor2.loads(cbor)
-    return data_from_cbortag(raw_datum)
+    """Decode plutus-core CBOR into ``PlutusData`` exactly as Haskell's ``decodeData``.
+
+    Duplicate map keys are kept in order, the 64-byte bytestring limit applies,
+    any nesting depth decodes, and trailing bytes are rejected
+    (:func:`uplc.data_codec.decode_data`). Raises
+    :class:`uplc.data_codec.DataDecodeError` (a ``ValueError``).
+    """
+    return _data_codec.decode_data(cbor)
 
 
 def data_from_json_dict(d: dict) -> PlutusData:
@@ -936,6 +1080,31 @@ class BuiltInFun(Enum):
     CountSetBits = 84
     FindFirstSetBit = 85
     Ripemd_160 = 86
+    # Tags 87-105 ported from SteelSwap/vibe-node (#183,
+    # packages/vibe-cardano/src/vibe/cardano/plutus/core/default_fun.py@0bd9fdc);
+    # released under the MIT licence by the copyright holder for inclusion in uplc.
+    # Batch 6 (van Rossem, protocol version 11)
+    ExpModInteger = 87
+    DropList = 88
+    LengthOfArray = 89
+    ListToArray = 90
+    IndexArray = 91
+    Bls12_381_G1_MultiScalarMul = 92
+    Bls12_381_G2_MultiScalarMul = 93
+    InsertCoin = 94
+    LookupCoin = 95
+    UnionValue = 96
+    ValueContains = 97
+    ValueData = 98
+    UnValueData = 99
+    ScaleValue = 100
+    # Batch 7 (implemented in plutus 1.71 but not enabled at any protocol
+    # version; decodable as names only)
+    MultiIndexArray = 101
+    Policies = 102
+    AssetCount = 103
+    KeepPolicies = 104
+    DropPolicies = 105
 
 
 def typechecked(*typs):
@@ -1025,7 +1194,7 @@ def verify_ed25519(pk: BuiltinByteString, m: BuiltinByteString, s: BuiltinByteSt
     assert len(pk.value) == 32, "Ed25519S PublicKey should be 32 bytes"
     assert len(s.value) == 64, "Ed25519S Signature should be 64 bytes"
     try:
-        BIP32ED25519PublicKey(pk.value[:32], pk.value[32:]).verify(s.value, m.value)
+        nacl.bindings.crypto_sign_open(s.value + m.value, pk.value)
         return BuiltinBool(True)
     except nacl.exceptions.BadSignatureError:
         return BuiltinBool(False)
@@ -1051,7 +1220,9 @@ def verify_schnorr_secp256k1(
     pk: BuiltinByteString, m: BuiltinByteString, s: BuiltinByteString
 ):
     if pysecp256k1 is None:
-        _LOGGER.error("libsecp256k1 is not installed. Schnorr verification will not work")
+        _LOGGER.error(
+            "libsecp256k1 is not installed. Schnorr verification will not work"
+        )
         raise RuntimeError("Schnorr not supported")
     if schnorrsig is None:
         _LOGGER.error(
@@ -1448,6 +1619,11 @@ BuiltInFunForceMap.update(
         BuiltInFun.TailList: 1,
         BuiltInFun.NullList: 1,
         BuiltInFun.ChooseData: 1,
+        BuiltInFun.DropList: 1,
+        BuiltInFun.LengthOfArray: 1,
+        BuiltInFun.ListToArray: 1,
+        BuiltInFun.IndexArray: 1,
+        BuiltInFun.MultiIndexArray: 1,
     }
 )
 
@@ -1666,3 +1842,9 @@ class Case(AST):
         except:
             pass
         return object.__setattr__(self, key, value)
+
+
+# The Data codec works on the classes above; imported last to break the cycle.
+# Plutus Data CBOR, equality, hashing and memory usage live in data_codec
+# (ported from SteelSwap/vibe-node #182, data.py@d537438; MIT, see NOTICE.md).
+from . import data_codec as _data_codec  # noqa: E402
