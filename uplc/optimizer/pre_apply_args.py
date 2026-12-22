@@ -38,6 +38,17 @@ class ApplyLambdaTransformer(NodeTransformer):
         """
         self.max_increase = max_increase
 
+    def visit_Program(self, node: Program) -> AST:
+        # Inlining a lambda argument can unfold a self-application forever,
+        # e.g. [(lam x (lam i [x x])) (lam x (lam i [x x]))]: every step stays
+        # within max_increase but creates the next redex. Such a term has no
+        # normal form, so leave the program unoptimised rather than crash.
+        # generic_visit copies nodes, so `node` is still the untouched input.
+        try:
+            return self.generic_visit(node)
+        except RecursionError:
+            return node
+
     def visit_Apply(self, node: Apply) -> AST:
 
         if isinstance(node.f, Lambda) and isinstance(node.x, _CONSTANT_FINAL_RESULTS):
