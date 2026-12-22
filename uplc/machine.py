@@ -8,6 +8,8 @@ from dataclasses import replace
 from .ast import *
 from .transformer.unique_variables import UniqueVariableTransformer, FreeVariableError
 from .cost_model import CekMachineCostModel, BuiltinCostModel, CekOp, Budget
+from . import value as _value
+from . import data_codec as _data_codec
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,6 +36,105 @@ def budget_cost_of_op_on_model(
         cpu=model.cpu[op].cost(*args, values=values),
         memory=model.memory[op].cost(*args, values=values),
     )
+
+
+# --- Argument size measures --------------------------------------------------------
+#
+# Haskell costs a builtin on ``memoryUsage`` of its *unlifted* arguments, and a
+# denotation can wrap an argument in a newtype to pick another measure
+# (Note [Alternative memory usage instances], ExMemoryUsage.hs:166-196,
+# plutus-core 1.71.0.0). ``Constant.ex_mem`` is the default measure of each
+# type; the table below lists the builtins whose denotation uses a wrapper.
+# A measure falls back to ``ex_mem`` for an argument of the wrong type, which
+# then fails when the builtin runs (Haskell fails it while unlifting).
+
+
+def _integer_costed_literally(c: AST) -> int:
+    """``IntegerCostedLiterally``: ``abs n`` (ExMemoryUsage.hs:305-309)."""
+    if isinstance(c, BuiltinInteger):
+        return abs(c.value)
+    return c.ex_mem()
+
+
+def _num_bytes_costed_as_num_words(c: AST) -> int:
+    """``NumBytesCostedAsNumWords``: ``((abs n - 1) `div` 8) + 1`` (ExMemoryUsage.hs:288-292)."""
+    if isinstance(c, BuiltinInteger):
+        return (abs(c.value) - 1) // 8 + 1
+    return c.ex_mem()
+
+
+def _int_argument(c: AST) -> int:
+    """``ExMemoryUsage Int``: always 1 (ExMemoryUsage.hs:344-346)."""
+    return 1
+
+
+def _value_max_depth(c: AST) -> int:
+    """``ValueMaxDepth`` (ExMemoryUsage.hs:472-482)."""
+    if isinstance(c, BuiltinValue):
+        return _value.max_depth(c.entries)
+    return c.ex_mem()
+
+
+def _value_outer_depth(c: AST) -> int:
+    """``ValueOuterDepth`` (ExMemoryUsage.hs:443-451)."""
+    if isinstance(c, BuiltinValue):
+        return _value.outer_depth(c.entries)
+    return c.ex_mem()
+
+
+def _data_node_count(c: AST) -> int:
+    """``DataNodeCount`` (ExMemoryUsage.hs:400-413)."""
+    if isinstance(c, PlutusData):
+        return _data_codec.node_count(c)
+    return c.ex_mem()
+
+
+#: Per builtin, the measure of each argument position (``None``: ``ex_mem``).
+#: From the argument types of each denotation in PlutusCore/Default/Builtins.hs.
+BUILTIN_ARGUMENT_MEASURES = {
+    # replicateByteD :: NumBytesCostedAsNumWords -> Word8 -> ... (Builtins.hs:2248-2254)
+    BuiltInFun.ReplicateByte: (_num_bytes_costed_as_num_words, None),
+    # dropListDenotation :: IntegerCostedLiterally -> ... (Builtins.hs:2346-2349)
+    BuiltInFun.DropList: (_integer_costed_literally, None),
+    # indexArrayDenotation :: SomeConstant uni (Vector a) -> Int -> ... (Builtins.hs:2414)
+    BuiltInFun.IndexArray: (None, _int_argument),
+    # insertCoinDenotation :: ... -> ValueMaxDepth -> ... (Builtins.hs:2445-2450)
+    BuiltInFun.InsertCoin: (None, None, None, _value_max_depth),
+    # lookupCoinDenotation :: ... -> ValueMaxDepth -> Integer (Builtins.hs:2458)
+    BuiltInFun.LookupCoin: (None, None, _value_max_depth),
+    # unValueDataDenotation :: DataNodeCount -> ... (Builtins.hs:2487)
+    BuiltInFun.UnValueData: (_data_node_count,),
+    # keepPoliciesDenotation / dropPoliciesDenotation :: [ByteString] -> ValueOuterDepth -> ...
+    # (Builtins.hs:2532, 2539)
+    BuiltInFun.KeepPolicies: (None, _value_outer_depth),
+    BuiltInFun.DropPolicies: (None, _value_outer_depth),
+}
+
+
+def argument_sizes(builtin: BuiltInFun, arguments) -> List[int]:
+    """The sizes a builtin's costing function is applied to."""
+    measures = BUILTIN_ARGUMENT_MEASURES.get(builtin)
+    if measures is None:
+        return [arg.ex_mem() for arg in arguments]
+    return [
+        (m(arg) if m is not None else arg.ex_mem())
+        for m, arg in zip(measures, arguments)
+    ]
+
+
+#: ``maxBound :: SatInt``: ``ExCPU`` and ``ExMemory`` are saturating ``Int64``s
+#: (``Data.SatInt``; ExMemory.hs:40-72 of plutus-core 1.71.0.0), so a spent
+#: budget never reads more than this.
+SAT_INT_MAX = (1 << 63) - 1
+
+
+def _saturate(b: Budget) -> Budget:
+    """The spent budget as Haskell reports it: each component capped at ``maxBound``.
+
+    Costs are non-negative, so the saturating sum Haskell accumulates equals the
+    exact sum capped once at the end.
+    """
+    return Budget(cpu=min(b.cpu, SAT_INT_MAX), memory=min(b.memory, SAT_INT_MAX))
 
 
 AST_TO_CEK_OP_MAP = {
@@ -136,7 +237,7 @@ class Machine:
         return ComputationResult(
             res,
             self.logs,
-            self.budget - self.remaining_budget,
+            _saturate(self.budget - self.remaining_budget),
         )
 
     def compute(self, term: AST, context: Context, state: frozendict.frozendict):
@@ -325,7 +426,7 @@ class Machine:
                     cost = budget_cost_of_op_on_model(
                         self.builtin_cost_model,
                         function.builtin,
-                        *(arg.ex_mem() for arg in arguments),
+                        *argument_sizes(function.builtin, arguments),
                         values=arguments,
                     )
                     self.spend_budget(cost)

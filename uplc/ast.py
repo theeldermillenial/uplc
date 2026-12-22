@@ -22,6 +22,8 @@ import nacl.exceptions
 from Crypto.Hash import keccak
 from Crypto.Hash.RIPEMD160 import RIPEMD160Hash
 
+from . import value as _value
+
 try:
     import pysecp256k1
 except ImportError as e:
@@ -487,7 +489,9 @@ class BuiltinList(Constant):
         return f"[{', '.join(v.valuestring(dialect=dialect) for v in self.values)}]"
 
     def ex_mem(self) -> int:
-        return sum(v.ex_mem() for v in self.values)
+        # instance ExMemoryUsage [a]: the length of the list
+        # (PlutusCore/Evaluation/Machine/ExMemoryUsage.hs:222-228, plutus-core 1.71.0.0).
+        return len(self.values)
 
     def __add__(self, other):
         assert isinstance(other, BuiltinList), "Can only append two lists"
@@ -1382,6 +1386,203 @@ def _replicate_bytes(length: BuiltinInteger, val: BuiltinInteger):
     return BuiltinByteString(bytes([val.value] * length.value))
 
 
+# --- Builtin batch 6 (flat tags 87-100) ---------------------------------------------
+#
+# Denotations from ``PlutusCore.Default.Builtins`` (``toBuiltinMeaning``,
+# plutus-core 1.71.0.0, plutus-core/plutus-core/src/PlutusCore/Default/Builtins.hs:2332-2499),
+# ``PlutusCore.Crypto.ExpMod``, ``PlutusCore.Crypto.BLS12_381.G1``/``G2`` and
+# ``PlutusCore.Value``. A ``fail`` raises; the machine turns it into an evaluation
+# failure. Size measures for costing live in ``uplc.machine.BUILTIN_ARGUMENT_MEASURES``.
+
+#: ``maxBound :: Int`` / ``minBound :: Int`` (Int64): the range an ``Int`` argument unlifts from.
+_INT64_MIN = -(2**63)
+_INT64_MAX = 2**63 - 1
+#: ``maxBoundI`` / ``minBoundI`` of ``PlutusCore.Crypto.ExpMod`` (Crypto/ExpMod.hs:37-50).
+_EXP_MOD_MAX = (1 << 8191) - 1
+_EXP_MOD_MIN = -(1 << 8191)
+#: ``msmScalarLb`` / ``msmScalarUb`` (PlutusCore/Crypto/BLS12_381/Bounds.hs:16-23):
+#: scalars of at most 64 words (4096 bits, two's complement).
+_MSM_SCALAR_MIN = -(2**4095)
+_MSM_SCALAR_MAX = 2**4095 - 1
+
+
+def _unlift_int(i: BuiltinInteger) -> int:
+    """Unlift an ``Integer`` constant to ``Int``: fails outside the Int64 range."""
+    if not _INT64_MIN <= i.value <= _INT64_MAX:
+        raise RuntimeError(f"Integer {i.value} does not fit in an Int")
+    return i.value
+
+
+@typechecked(BuiltinInteger, BuiltinInteger, BuiltinInteger)
+def _exp_mod_integer(b: BuiltinInteger, e: BuiltinInteger, m: BuiltinInteger):
+    """``expModInteger`` (Builtins.hs:2332-2345) and ``expMod`` (Crypto/ExpMod.hs:17-35)."""
+    b, e, m = b.value, e.value, m.value
+    if m < 0:
+        raise RuntimeError("expModInteger: negative modulus")
+    if m <= 0 or m > _EXP_MOD_MAX:
+        raise RuntimeError("expMod: invalid modulus")
+    if m == 1:
+        return BuiltinInteger(0)
+    if b == 0 and e < 0:
+        raise RuntimeError(f"expMod: 0 is not invertible modulo {m}")
+    if not (_EXP_MOD_MIN <= b <= _EXP_MOD_MAX and _EXP_MOD_MIN <= e <= _EXP_MOD_MAX):
+        raise RuntimeError("expMod: out of bounds")
+    try:
+        # integerPowMod#: b^e mod m in [0, m); a negative e inverts b first.
+        return BuiltinInteger(pow(b, e, m))
+    except ValueError:
+        raise RuntimeError(f"expMod: {b} is not invertible modulo {m}") from None
+
+
+@typechecked(BuiltinInteger, BuiltinList)
+def _drop_list(n: BuiltinInteger, xs: BuiltinList):
+    """``dropList`` (Builtins.hs:2346-2395): ``drop n``; ``n <= 0`` keeps the list."""
+    k = n.value
+    if k <= 0:
+        return xs
+    return BuiltinList(list(xs.values[k:]), xs.sample_value)
+
+
+@typechecked(BuiltinArray)
+def _length_of_array(xs: BuiltinArray):
+    """``lengthOfArray`` (Builtins.hs:2396-2403)."""
+    return BuiltinInteger(len(xs.values))
+
+
+@typechecked(BuiltinList)
+def _list_to_array(xs: BuiltinList):
+    """``listToArray`` (Builtins.hs:2404-2412): the same elements, as an array of the same type."""
+    return BuiltinArray(list(xs.values), xs.sample_value)
+
+
+@typechecked(BuiltinArray, BuiltinInteger)
+def _index_array(xs: BuiltinArray, i: BuiltinInteger):
+    """``indexArray`` (Builtins.hs:2413-2427): ``vec !? n``; out of bounds fails."""
+    n = _unlift_int(i)
+    if not 0 <= n < len(xs.values):
+        raise RuntimeError("Array index out of bounds")
+    return xs.values[n]
+
+
+def _multi_scalar_mul(point_cls, zero, name):
+    """``BLS12_381.G{1,2}.multiScalarMul`` (Crypto/BLS12_381/G1.hs:211-214, G2.hs:168-171).
+
+    Every scalar (also those past the shorter list) must be within the 4096-bit
+    bound; then ``sum (zipWith scalarMul scalars points)``, the identity if
+    either list is empty.
+    """
+
+    @typechecked(BuiltinList, BuiltinList)
+    def msm(scalars: BuiltinList, points: BuiltinList):
+        if not isinstance(scalars.sample_value, BuiltinInteger):
+            raise RuntimeError(f"{name}: expected a list of integers")
+        if not isinstance(points.sample_value, point_cls):
+            raise RuntimeError(f"{name}: expected a list of {point_cls.__name__}")
+        for s in scalars.values:
+            if not _MSM_SCALAR_MIN <= s.value <= _MSM_SCALAR_MAX:
+                raise RuntimeError(f"Scalar exceeds 512-byte bound for {name}")
+        acc = zero()
+        for s, p in zip(scalars.values, points.values):
+            acc = acc + p.value.scalar_mul(s.value)
+        return point_cls(acc)
+
+    return msm
+
+
+@typechecked(BuiltinByteString, BuiltinByteString, BuiltinInteger, BuiltinValue)
+def _insert_coin(
+    c: BuiltinByteString, t: BuiltinByteString, q: BuiltinInteger, v: BuiltinValue
+):
+    """``insertCoin`` (Builtins.hs:2444-2456, Value.hs:382-421)."""
+    return BuiltinValue(_value.insert_coin(c.value, t.value, q.value, v.entries))
+
+
+@typechecked(BuiltinByteString, BuiltinByteString, BuiltinValue)
+def _lookup_coin(c: BuiltinByteString, t: BuiltinByteString, v: BuiltinValue):
+    """``lookupCoin`` (Builtins.hs:2457-2463, Value.hs:453-457)."""
+    return BuiltinInteger(_value.lookup_coin(c.value, t.value, v.entries))
+
+
+@typechecked(BuiltinValue, BuiltinValue)
+def _union_value(a: BuiltinValue, b: BuiltinValue):
+    """``unionValue`` (Builtins.hs:2464-2470, Value.hs:553-583)."""
+    return BuiltinValue(_value.union_value(a.entries, b.entries))
+
+
+@typechecked(BuiltinValue, BuiltinValue)
+def _value_contains(a: BuiltinValue, b: BuiltinValue):
+    """``valueContains`` (Builtins.hs:2471-2478, Value.hs:532-543)."""
+    return BuiltinBool(_value.value_contains(a.entries, b.entries))
+
+
+@typechecked(BuiltinValue)
+def _value_data(v: BuiltinValue):
+    """``valueData`` (Builtins.hs:2479-2485, Value.hs:585-598).
+
+    ``Map [(B currency, Map [(B token, I quantity)])]`` in ascending order;
+    fails above ``valueDataMaxSize`` entries.
+    """
+    if _value.total_size(v.entries) > _value.VALUE_DATA_MAX_SIZE:
+        raise RuntimeError(
+            f"valueData: maximum input size ({_value.VALUE_DATA_MAX_SIZE}) exceeded"
+        )
+    return PlutusMap(
+        tuple(
+            (
+                PlutusByteString(c),
+                PlutusMap(
+                    tuple((PlutusByteString(t), PlutusInteger(q)) for t, q in tokens)
+                ),
+            )
+            for c, tokens in v.entries
+        )
+    )
+
+
+@typechecked(PlutusData)
+def _un_value_data(d: PlutusData):
+    """``unValueData`` (Builtins.hs:2486-2492, Value.hs:602-632).
+
+    The ``Data`` must be ``Map [(B currency, Map [(B token, I quantity)])]``
+    with keys of at most 32 bytes and 128-bit quantities, then
+    ``buildValueWith``: strictly ascending keys, no empty inner map, no zero.
+    """
+
+    def un_map(x):
+        if not isinstance(x, PlutusMap):
+            raise RuntimeError("unValueData: non-Map constructor")
+        return list(x.value)
+
+    def un_b(x):
+        if not isinstance(x, PlutusByteString):
+            raise RuntimeError("unValueData: non-B constructor")
+        if not _value.is_key(x.value):
+            raise RuntimeError(f"unValueData: invalid key: {list(x.value)}")
+        return x.value
+
+    def un_q(x):
+        if not isinstance(x, PlutusInteger):
+            raise RuntimeError("unValueData: non-I constructor")
+        if not _value.is_quantity(x.value):
+            raise RuntimeError("unValueData: invalid quantity")
+        return x.value
+
+    outer = [
+        (un_b(c), [(un_b(t), un_q(q)) for t, q in un_map(tokens)])
+        for c, tokens in un_map(d)
+    ]
+    try:
+        return BuiltinValue(_value.build_value_with("unValueData", outer).entries)
+    except _value.ValueBuildError as e:
+        raise RuntimeError(str(e)) from None
+
+
+@typechecked(BuiltinInteger, BuiltinValue)
+def _scale_value(c: BuiltinInteger, v: BuiltinValue):
+    """``scaleValue`` (Builtins.hs:2493-2499, Value.hs:649-674)."""
+    return BuiltinValue(_value.scale_value(c.value, v.entries))
+
+
 two_ints = typechecked(BuiltinInteger, BuiltinInteger)
 two_bytestrings = typechecked(BuiltinByteString, BuiltinByteString)
 two_strings = typechecked(BuiltinString, BuiltinString)
@@ -1603,6 +1804,26 @@ BuiltInFunEvalMap = {
     BuiltInFun.Bls12_381_FinalVerify: typechecked(
         BuiltinBLS12381Mlresult, BuiltinBLS12381Mlresult
     )(lambda x, y: BuiltinBool(pyblst().final_verify(x.value, y.value))),
+    # Batch 6 (flat tags 87-100). Batch 7 (101-105) is not enabled at any
+    # protocol version and has no denotation here yet.
+    BuiltInFun.ExpModInteger: _exp_mod_integer,
+    BuiltInFun.DropList: _drop_list,
+    BuiltInFun.LengthOfArray: _length_of_array,
+    BuiltInFun.ListToArray: _list_to_array,
+    BuiltInFun.IndexArray: _index_array,
+    BuiltInFun.Bls12_381_G1_MultiScalarMul: _multi_scalar_mul(
+        BuiltinBLS12381G1Element, lambda: pyblst().BlstP1Element(), "G1.multiScalarMul"
+    ),
+    BuiltInFun.Bls12_381_G2_MultiScalarMul: _multi_scalar_mul(
+        BuiltinBLS12381G2Element, lambda: pyblst().BlstP2Element(), "G2.multiScalarMul"
+    ),
+    BuiltInFun.InsertCoin: _insert_coin,
+    BuiltInFun.LookupCoin: _lookup_coin,
+    BuiltInFun.UnionValue: _union_value,
+    BuiltInFun.ValueContains: _value_contains,
+    BuiltInFun.ValueData: _value_data,
+    BuiltInFun.UnValueData: _un_value_data,
+    BuiltInFun.ScaleValue: _scale_value,
 }
 
 BuiltInFunForceMap = defaultdict(int)

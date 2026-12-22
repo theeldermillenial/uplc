@@ -44,6 +44,11 @@ import cbor2
 import pytest
 
 from uplc.ast import Program
+from uplc.cost_model import (
+    Budget,
+    default_builtin_cost_model_for_testing,
+    default_cek_machine_cost_model_for_testing,
+)
 from uplc.tools import dumps, eval as uplc_eval, flatten, parse, unflatten
 from uplc.transformer.debrujin_variables import DeBrujinVariableTransformer
 
@@ -110,6 +115,28 @@ def _alpha_equivalent(a: Program, b: Program) -> bool:
     return _de_bruijn_text(a) == _de_bruijn_text(b)
 
 
+#: The Haskell runner evaluates in ``counting`` mode, with no budget limit
+#: (PlutusConformance/CekEvaluator.hs:60); this budget is never exhausted.
+UNLIMITED_BUDGET = Budget(cpu=1 << 256, memory=1 << 256)
+
+
+def _evaluate(program: Program):
+    """Evaluate as ``PlutusConformance.Common.runUplcEvalTests`` does.
+
+    It runs the CEK machine in ``counting`` mode (no budget limit) with
+    ``defaultCostModelParamsForTesting`` (``defaultCostModelParamsE``:
+    ``builtinCostModelE.json`` and ``cekMachineCostsE.json``,
+    ExBudgetingDefaults.hs:299-300 of plutus-core 1.71.0.0) and the newest
+    builtin semantics. The spent budget saturates at ``maxBound :: SatInt``.
+    """
+    return uplc_eval(
+        program,
+        budget=UNLIMITED_BUDGET,
+        cek_machine_cost_model=default_cek_machine_cost_model_for_testing(),
+        builtin_cost_model=default_builtin_cost_model_for_testing(),
+    )
+
+
 def test_corpus_is_present():
     assert len(CASES) >= 1000
 
@@ -125,7 +152,7 @@ def test_eval(case: Path):
         assert expected == PARSE_ERROR, f"uplc failed to parse: {e}"
         return
     assert expected != PARSE_ERROR, "Haskell rejects this program, uplc parsed it"
-    result = uplc_eval(program).result
+    result = _evaluate(program).result
     if isinstance(result, NotImplementedError):
         pytest.fail(f"not implemented in uplc: {result}")
     if isinstance(result, Exception):
@@ -151,7 +178,7 @@ def test_budget(case: Path):
         return
     expected = (int(m.group(1)), int(m.group(2)))
     program = parse(_read(case, ".uplc"))
-    cost = uplc_eval(program).cost
+    cost = _evaluate(program).cost
     assert (cost.cpu, cost.memory) == expected
 
 
