@@ -64,8 +64,9 @@ jobs:
       uses: astral-sh/setup-uv@v6
 
     - name: Install project
-      # cbor2 comes from the cbor2 6.x fork (Rust core), built from git until
-      # its wheels are published; the runner image ships a Rust toolchain.
+      # cbor2 comes from the prebuilt wheels of the cbor2 6.x fork's
+      # 6.1.5.post5 release (explicit uv index in pyproject.toml); no Rust
+      # toolchain is needed.
       run: |
         uv sync --dev
 
