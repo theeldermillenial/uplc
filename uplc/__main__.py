@@ -1,11 +1,11 @@
 import argparse
 import enum
+import hashlib
 import json
 import pathlib
 import sys
 
 import cbor2
-import pycardano
 
 from uplc.compiler_config import (
     DEFAULT_CONFIG,
@@ -25,6 +25,51 @@ from .cost_model import (
     updated_cek_machine_cost_model_from_network_config,
     updated_builtin_cost_model_from_network_config,
 )
+
+
+_BECH32_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+
+
+def _bech32_polymod(values) -> int:
+    gen = (0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3)
+    chk = 1
+    for v in values:
+        top = chk >> 25
+        chk = ((chk & 0x1FFFFFF) << 5) ^ v
+        for i in range(5):
+            if (top >> i) & 1:
+                chk ^= gen[i]
+    return chk
+
+
+def bech32_encode(hrp: str, data: bytes) -> str:
+    """Bech32 (BIP-173, the checksum Cardano addresses use) of ``data`` under ``hrp``."""
+    acc, bits, words = 0, 0, []
+    for byte in data:
+        acc = (acc << 8) | byte
+        bits += 8
+        while bits >= 5:
+            bits -= 5
+            words.append((acc >> bits) & 31)
+    if bits:
+        words.append((acc << (5 - bits)) & 31)
+    hrp_exp = [ord(c) >> 5 for c in hrp] + [0] + [ord(c) & 31 for c in hrp]
+    polymod = _bech32_polymod(hrp_exp + words + [0] * 6) ^ 1
+    checksum = [(polymod >> 5 * (5 - i)) & 31 for i in range(6)]
+    return hrp + "1" + "".join(_BECH32_CHARSET[w] for w in words + checksum)
+
+
+def plutus_v3_script_hash(script_cbor: bytes) -> bytes:
+    """The ledger's script hash: Blake2b-224 of the language tag (3) and the script bytes."""
+    return hashlib.blake2b(b"\x03" + script_cbor, digest_size=28).digest()
+
+
+def enterprise_script_address(script_hash: bytes, mainnet: bool) -> str:
+    """A Shelley enterprise address with a script payment credential (header type 7)."""
+    header = 0x70 | (1 if mainnet else 0)
+    return bech32_encode(
+        "addr" if mainnet else "addr_test", bytes([header]) + script_hash
+    )
 
 
 class Command(enum.Enum):
@@ -216,7 +261,7 @@ def main():
         target_dir.mkdir(exist_ok=True, parents=True)
         cbor_bytes = flatten(code)
         cbor_hex = cbor_bytes.hex()
-        # create cbor file for use with pycardano/lucid
+        # create cbor file for use with off-chain tooling (pycardano, lucid, ...)
         with (target_dir / "script.cbor").open("w") as fp:
             fp.write(cbor_hex)
         cbor = bytes.fromhex(cbor_hex)
@@ -231,19 +276,15 @@ def main():
         }
         with (target_dir / "script.plutus").open("w") as fp:
             json.dump(d, fp)
-        script_hash = pycardano.plutus_script_hash(pycardano.PlutusV3Script(cbor))
+        script_hash = plutus_v3_script_hash(cbor)
         # generate policy ids
         with (target_dir / "script.policy_id").open("w") as fp:
-            fp.write(script_hash.to_primitive().hex())
-        addr_mainnet = pycardano.Address(
-            script_hash, network=pycardano.Network.MAINNET
-        ).encode()
+            fp.write(script_hash.hex())
+        addr_mainnet = enterprise_script_address(script_hash, mainnet=True)
         # generate addresses
         with (target_dir / "mainnet.addr").open("w") as fp:
             fp.write(addr_mainnet)
-        addr_testnet = pycardano.Address(
-            script_hash, network=pycardano.Network.TESTNET
-        ).encode()
+        addr_testnet = enterprise_script_address(script_hash, mainnet=False)
         with (target_dir / "testnet.addr").open("w") as fp:
             fp.write(addr_testnet)
 

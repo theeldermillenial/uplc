@@ -312,7 +312,12 @@ class Machine:
                 function.term,
             )
         if isinstance(function, ForcedBuiltIn):
-            eval_fun = BuiltInFunEvalMap[function.builtin]
+            eval_fun = BuiltInFunEvalMap.get(function.builtin)
+            if eval_fun is None:
+                # Decodable and parseable, but uplc has no denotation for it yet.
+                raise NotImplementedError(
+                    f"builtin {function.builtin.name} is not implemented in uplc"
+                )
             needs_forces = BuiltInFunForceMap[function.builtin]
             if function.applied_forces == needs_forces:
                 if eval_fun.__code__.co_argcount == len(function.bound_arguments) + 1:

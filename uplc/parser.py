@@ -15,29 +15,29 @@ from .ast import (
 )
 
 _HASKELL_ESCAPE_RE = re.compile(
-    r'\\(?:'
-    r'o([0-7]+)'              # group 1: \oOOO octal
-    r'|x([0-9a-fA-F]{2})'    # group 2: \xHH hex (exactly 2 digits)
-    r'|u([0-9a-fA-F]{4})'  # group 3: \uHHHH unicode (4 hex digits)
-    r'|U([0-9a-fA-F]{8})'  # group 4: \UHHHHHHHH unicode (8 hex digits)
-    r'|(\d+)'              # group 5: \DDD decimal
-    r'|([\\\"\'abfnrtv&])' # group 6: single-char escapes
-    r')'
+    r"\\(?:"
+    r"o([0-7]+)"  # group 1: \oOOO octal
+    r"|x([0-9a-fA-F]{2})"  # group 2: \xHH hex (exactly 2 digits)
+    r"|u([0-9a-fA-F]{4})"  # group 3: \uHHHH unicode (4 hex digits)
+    r"|U([0-9a-fA-F]{8})"  # group 4: \UHHHHHHHH unicode (8 hex digits)
+    r"|(\d+)"  # group 5: \DDD decimal
+    r"|([\\\"\'abfnrtv&])"  # group 6: single-char escapes
+    r")"
 )
 
 # Standard single-character Haskell/Python escapes
 _SIMPLE_ESCAPES = {
-    '\\': '\\',
+    "\\": "\\",
     '"': '"',
     "'": "'",
-    'a': '\a',
-    'b': '\b',
-    'f': '\f',
-    'n': '\n',
-    'r': '\r',
-    't': '\t',
-    'v': '\v',
-    '&': '',  # Haskell's \& is a null-width escape (empty string)
+    "a": "\a",
+    "b": "\b",
+    "f": "\f",
+    "n": "\n",
+    "r": "\r",
+    "t": "\t",
+    "v": "\v",
+    "&": "",  # Haskell's \& is a null-width escape (empty string)
 }
 
 
@@ -47,6 +47,7 @@ def _decode_haskell_string(s: str) -> str:
     Handles all escape sequences: \\n, \\t, \\\\, \\", \\xHH (hex),
     \\DDD (decimal), and \\oOOO (octal).
     """
+
     def replace_escape(m):
         if m.group(1) is not None:  # \oOOO octal
             return chr(int(m.group(1), 8))
@@ -61,6 +62,7 @@ def _decode_haskell_string(s: str) -> str:
         if m.group(6) is not None:  # single-char escape
             return _SIMPLE_ESCAPES[m.group(6)]
         return m.group(0)  # fallback: leave as-is
+
     return _HASKELL_ESCAPE_RE.sub(replace_escape, s)
 
 
@@ -170,13 +172,9 @@ class Parser:
         def constr_term(p):
             assert isinstance(p[2], int), "First value in constr must be an integer"
             if p[2] < 0:
-                raise SyntaxError(
-                    f"Negative constructor tag {p[2]} is not allowed"
-                )
+                raise SyntaxError(f"Negative constructor tag {p[2]} is not allowed")
             if p[2] > 2**64 - 1:
-                raise SyntaxError(
-                    f"Constructor tag {p[2]} exceeds Word64 max (2^64-1)"
-                )
+                raise SyntaxError(f"Constructor tag {p[2]} exceeds Word64 max (2^64-1)")
             return Constr(
                 p[2],
                 p[3],
@@ -210,6 +208,8 @@ class Parser:
                 return ast.BuiltinUnit()
             if name == "data":
                 return ast.PlutusData()
+            if name == "value":
+                return ast.BuiltinValue(())
             if name == "array":
                 return ast.BuiltinList([], ast.PlutusData())  # default element type
             raise SyntaxError(f"Unknown builtin type {name}")
@@ -218,16 +218,20 @@ class Parser:
         def constanttype(p):
             # the Aiken dialect
             name = p[0].value
-            if name == "list" or name == "array":
+            if name == "list":
                 return ast.BuiltinList([], p[2])
+            if name == "array":
+                return ast.BuiltinArray([], p[2])
             raise SyntaxError(f"Unknown builtin type {name}")
 
         @self.pg.production("constanttype : PAREN_OPEN name constanttype PAREN_CLOSE")
         def constanttype(p):
             # the Plutus dialect
             name = p[1].value
-            if name == "list" or name == "array":
+            if name == "list":
                 return ast.BuiltinList([], p[2])
+            if name == "array":
+                return ast.BuiltinArray([], p[2])
             raise SyntaxError(f"Unknown builtin type {name}")
 
         @self.pg.production(
@@ -488,6 +492,13 @@ def wrap_builtin_type(typ: ast.Constant, val):
         if isinstance(val, PlutusData):
             return val
         raise SyntaxError(f"Invalid plutus data constant {val}")
+    if isinstance(typ, ast.BuiltinArray):
+        assert isinstance(val, list), f"Expected list but found {type(val)}"
+        return ast.BuiltinArray(
+            [wrap_builtin_type(typ.sample_value, v) for v in val], typ.sample_value
+        )
+    if isinstance(typ, ast.BuiltinValue):
+        return _wrap_value(val)
     if isinstance(typ, ast.BuiltinList):
         assert isinstance(val, list), f"Expected list but found {type(val)}"
         return ast.BuiltinList(
@@ -522,3 +533,48 @@ def wrap_builtin_type(typ: ast.Constant, val):
     if isinstance(typ, ast.BuiltinBool):
         assert isinstance(val, bool), f"Expected bool but found {type(val)}"
     return typ.__class__(val)
+
+
+def _wrap_value(val) -> ast.BuiltinValue:
+    """``conValue`` (PlutusCore/Parser/Builtin.hs): a canonical ``Value`` literal.
+
+    ``[(#currency, [(#token, quantity), ...]), ...]`` with keys of at most 32
+    bytes, non-zero quantities in the signed 128-bit range, no empty token
+    list, and keys strictly ascending (``buildValueWith``).
+    """
+    from .value import ValueBuildError, build_value_with, is_key, is_quantity
+
+    if not isinstance(val, list):
+        raise SyntaxError(f"Expected a list of currencies but found {type(val)}")
+    outer = []
+    for entry in val:
+        if not (isinstance(entry, tuple) and len(entry) == 2):
+            raise SyntaxError("Expected a (currency, tokens) pair")
+        currency, tokens = entry
+        if not isinstance(currency, bytes) or not isinstance(tokens, list):
+            raise SyntaxError("Expected a (#currency, [tokens]) pair")
+        if not is_key(currency):
+            raise SyntaxError("Currency ID too long")
+        inner = []
+        for token_entry in tokens:
+            if not (isinstance(token_entry, tuple) and len(token_entry) == 2):
+                raise SyntaxError("Expected a (token, quantity) pair")
+            token, q = token_entry
+            if not isinstance(token, bytes) or type(q) is not int:
+                raise SyntaxError("Expected a (#token, quantity) pair")
+            if not is_key(token):
+                raise SyntaxError("Token ID too long")
+            if q == 0:
+                raise SyntaxError("Token quantities of zero are not allowed")
+            if not is_quantity(q):
+                raise SyntaxError("Quantity out of bounds")
+            inner.append((token, q))
+        if not inner:
+            raise SyntaxError("Empty token list not allowed")
+        outer.append((currency, inner))
+    try:
+        return ast.BuiltinValue(
+            build_value_with("Invalid literal value", outer).entries
+        )
+    except ValueBuildError as e:
+        raise SyntaxError(str(e)) from None

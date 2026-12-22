@@ -761,9 +761,7 @@ class HypothesisTests(unittest.TestCase):
             term=Lambda(var_name="x", term=Constr(tag=0, fields=[Variable(name="x")])),
         )
     )
-    @hypothesis.example(
-        Program(version=(1, 0, 0), term=PlutusMap(value=()))
-    )
+    @hypothesis.example(Program(version=(1, 0, 0), term=PlutusMap(value=())))
     @hypothesis.example(
         Program(version=(1, 0, 0), term=Lambda(var_name="_", term=Variable(name="_")))
     )
@@ -812,6 +810,7 @@ class PlutusMapDuplicateKeyTests(unittest.TestCase):
     def test_duplicate_keys_cbor_encoding(self):
         """CBOR encoding preserves duplicate keys in the byte output."""
         import cbor2 as cbor2_mod
+
         k = PlutusInteger(1)
         v1 = PlutusByteString(b"a")
         v2 = PlutusByteString(b"b")
@@ -856,6 +855,7 @@ class PlutusMapDuplicateKeyTests(unittest.TestCase):
     def test_mapdata_preserves_duplicates(self):
         """MapData builtin should preserve duplicate keys."""
         from uplc.ast import BuiltinList, BuiltinPair
+
         k = PlutusInteger(1)
         v1 = PlutusInteger(10)
         v2 = PlutusInteger(20)
@@ -864,6 +864,7 @@ class PlutusMapDuplicateKeyTests(unittest.TestCase):
             BuiltinPair(PlutusData(), PlutusData()),
         )
         from uplc.ast import _MapData
+
         result = _MapData(pairs)
         self.assertEqual(len(list(result.items())), 2)
 
@@ -874,6 +875,7 @@ class PlutusMapDuplicateKeyTests(unittest.TestCase):
         v2 = PlutusInteger(20)
         m = PlutusMap(((k, v1), (k, v2)))
         from uplc.ast import BuiltInFunEvalMap, BuiltInFun
+
         unmap = BuiltInFunEvalMap[BuiltInFun.UnMapData]
         result = unmap(m)
         self.assertEqual(len(result.values), 2)

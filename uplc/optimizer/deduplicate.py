@@ -121,9 +121,11 @@ class Deduplicate(NodeTransformer):
         subbed_node = Program(
             version=node.version, term=self.deduplicate(copied_node.term)
         )
-        # check size has decreased
-        size_orig = len(flatten(node))
-        size_new = len(flatten(subbed_node))
+        # check size has decreased (both share the version header, so compare
+        # the terms; a bare term also measures BLS constants, which have no
+        # flat encoding in a program)
+        size_orig = len(flatten(node.term))
+        size_new = len(flatten(subbed_node.term))
         if size_new >= size_orig:
             return node
         return subbed_node
