@@ -49,6 +49,9 @@ uplc dump examples/fibonacci.uplc --dialect legacy-aiken
 # Evaluate a UPLC program on UPLC input
 uplc eval examples/fibonacci.uplc "(con integer 5)"
 
+# Evaluate with a given builtin semantics variant (A-G) and its cost model, as `uplc evaluate -S`
+uplc eval --semantics-variant G examples/fibonacci.uplc "(con integer 5)"
+
 # Build smart contract artifacts from the UPLC program
 uplc build examples/fibonacci.uplc
 
@@ -61,6 +64,34 @@ uplc build script.cbor --from-cbor "(con integer 5)"
 # Show all options
 uplc --help
 ```
+
+### Evaluating as the ledger does
+
+Plutus builtins behave and cost differently across protocol versions and ledger
+languages: plutus calls these the builtin semantics variants A to G, each with
+a cost model (A to E; F uses D's and G uses E's). `uplc.ledger_api.machine_parameters`
+picks them as the ledger does:
+
+```python
+from uplc.ledger_api.machine_parameters import machine_parameters_for
+from uplc.ledger_api.versions import PlutusLedgerLanguage
+from uplc.tools import eval, parse
+
+program = parse("(program 1.1.0 [[(builtin consByteString) (con integer 256)] (con bytestring #)])")
+# PlutusV3 at protocol version 11 is variant E (consByteString fails on 256 there).
+# Pass the on-chain cost model as ledger_params, a list of ints in ParamName order.
+mp = machine_parameters_for(PlutusLedgerLanguage.PlutusV3, 11, ledger_params=None)
+result = eval(
+    program,
+    semantics_variant=mp.semantics_variant,
+    builtin_cost_model=mp.builtin_cost_model,
+    cek_machine_cost_model=mp.cek_machine_cost_model,
+    builtin_caser=mp.builtin_caser(program.version),
+)
+```
+
+Without these arguments `eval` uses variant C with the bundled PlutusV3 network
+configuration.
 
 ## Running tests
 

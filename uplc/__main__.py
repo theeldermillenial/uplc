@@ -24,7 +24,10 @@ from .cost_model import (
     latest_network_config,
     updated_cek_machine_cost_model_from_network_config,
     updated_builtin_cost_model_from_network_config,
+    builtin_cost_model_for_variant,
+    cek_machine_cost_model_for_variant,
 )
+from .semantics import BuiltinSemanticsVariant
 
 
 _BECH32_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
@@ -165,6 +168,18 @@ def get_args():
         help="Plutus version to use.",
         choices=[1, 2, 3],
         type=int,
+    )
+    a.add_argument(
+        "--semantics-variant",
+        default=None,
+        help=(
+            "Builtin semantics variant (A-G) for the eval command, as uplc's -S. "
+            "Without cost-model files or a network config, the variant's own cost "
+            "model is used. Default: the variant of the network config's era "
+            "(B for PlutusV1/V2, C for PlutusV3)."
+        ),
+        choices=list("ABCDEFG"),
+        type=str,
     )
     for k, v in ARGPARSE_ARGS.items():
         alts = v.pop("__alts__", [])
@@ -314,6 +329,28 @@ def main():
         builtin_cost_model = updated_builtin_cost_model_from_network_config(
             builtin_cost_model, network_config
         )
+        if args.semantics_variant is not None:
+            semantics_variant = BuiltinSemanticsVariant.from_name(
+                args.semantics_variant
+            )
+            if (
+                args.builtin_cost_model_file is None
+                and args.cek_machine_cost_model_file is None
+                and args.cost_model_network_config is None
+            ):
+                builtin_cost_model = builtin_cost_model_for_variant(semantics_variant)
+                cek_machine_cost_model = cek_machine_cost_model_for_variant(
+                    semantics_variant
+                )
+        else:
+            # The bundled network config predates protocol version 11: PlutusV1
+            # and V2 evaluate with variant B there, PlutusV3 with C
+            # (PlutusLedgerApi.V*.EvaluationContext).
+            semantics_variant = (
+                BuiltinSemanticsVariant.C
+                if args.plutus_version == 3
+                else BuiltinSemanticsVariant.B
+            )
         budget = default_budget()
         if args.eval_cpu_budget:
             budget.cpu = args.eval_cpu_budget
@@ -324,6 +361,7 @@ def main():
             budget=budget,
             cek_machine_cost_model=cek_machine_cost_model,
             builtin_cost_model=builtin_cost_model,
+            semantics_variant=semantics_variant,
         )
         print("-------LOGS-------")
         if ret.logs:

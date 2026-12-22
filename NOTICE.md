@@ -27,14 +27,18 @@ repository come from other projects, under the terms listed here.
   licensed under the Apache License, Version 2.0.
 * `tests/golden/data_oracle_1.71.0.0.json`,
   `tests/golden/flat_mutations.golden.json`,
-  `tests/golden/batch6_builtins.golden.json` and
-  `tests/golden/value_array_constants.golden.json` record the outputs of the
-  plutus 1.71.0.0 `uplc` executable on the inputs those tests build.
+  `tests/golden/batch6_builtins.golden.json`,
+  `tests/golden/value_array_constants.golden.json`,
+  `tests/golden/semantics_variants.golden.json` and
+  `tests/golden/corpus_variants.golden.json` record the outputs of the
+  plutus 1.71.0.0 `uplc` executable on the inputs those tests build (for the
+  last one, the conformance corpus above evaluated under semantics variants
+  A to F).
 
 ## Plutus cost models (Apache-2.0)
 
-* `uplc/cost_model_files/plutus-1.71.0.0/builtinCostModelE.json` and
-  `cekMachineCostsE.json` are copied verbatim from
+* `uplc/cost_model_files/plutus-1.71.0.0/builtinCostModel{A,B,C,D,E}.json`
+  and `cekMachineCosts{A,B,C,D,E}.json` are copied verbatim from
   `plutus-core/cost-model/data/` of
   [IntersectMBO/plutus](https://github.com/IntersectMBO/plutus) at tag
   `1.71.0.0` (commit `261766ad1d582bce8c86bad1af7a3b0e5355b21c`), with the

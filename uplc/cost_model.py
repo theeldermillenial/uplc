@@ -6,7 +6,7 @@ import functools
 import json
 import math
 from pathlib import Path
-from typing import Dict, Any, Union, List
+from typing import Dict, Any, Union, List, Optional, Tuple
 from enum import Enum
 
 
@@ -1029,6 +1029,54 @@ PLUTUS_1_71_COST_MODEL_DIR = Path(__file__).parent.joinpath(
 )
 
 
+#: The cost models plutus 1.71.0.0 ships (``plutus-core/cost-model/data``).
+COST_MODEL_NAMES = ("A", "B", "C", "D", "E")
+
+
+@functools.lru_cache()
+def builtin_cost_model_named(name: str) -> BuiltinCostModel:
+    """``builtinCostModelVariant<name>``: ``builtinCostModel<name>.json`` of plutus 1.71.0.0.
+
+    Haskell: ``PlutusCore.Evaluation.Machine.ExBudgetingDefaults``
+    (ExBudgetingDefaults.hs:62-140). ``name`` is one of :data:`COST_MODEL_NAMES`.
+    """
+    if name not in COST_MODEL_NAMES:
+        raise ValueError(f"unknown cost model {name!r}")
+    with open(PLUTUS_1_71_COST_MODEL_DIR.joinpath(f"builtinCostModel{name}.json")) as f:
+        return parse_builtin_cost_model(json.load(f))
+
+
+@functools.lru_cache()
+def cek_machine_cost_model_named(name: str) -> CekMachineCostModel:
+    """``cekMachineCostsVariant<name>``: ``cekMachineCosts<name>.json`` of plutus 1.71.0.0.
+
+    Cost model A charges 23000 CPU per machine step, B to E 16000.
+    """
+    if name not in COST_MODEL_NAMES:
+        raise ValueError(f"unknown cost model {name!r}")
+    with open(PLUTUS_1_71_COST_MODEL_DIR.joinpath(f"cekMachineCosts{name}.json")) as f:
+        return parse_cek_machine_cost_model(json.load(f))
+
+
+def builtin_cost_model_for_variant(semvar) -> BuiltinCostModel:
+    """The builtin cost model of a semantics variant, with its default parameters.
+
+    ``builtinCostModelFor`` (ExBudgetingDefaults.hs:243-253): F uses D's model
+    and G uses E's. To apply on-chain parameters, pass the result to
+    :func:`updated_builtin_cost_model_from_network_config`.
+    """
+    from .semantics import cost_model_name_for_variant
+
+    return builtin_cost_model_named(cost_model_name_for_variant(semvar))
+
+
+def cek_machine_cost_model_for_variant(semvar) -> CekMachineCostModel:
+    """The machine step costs of a semantics variant (``cekCostModelForVariant``)."""
+    from .semantics import cost_model_name_for_variant
+
+    return cek_machine_cost_model_named(cost_model_name_for_variant(semvar))
+
+
 @functools.lru_cache()
 def builtin_cost_model_variant_e() -> BuiltinCostModel:
     """``builtinCostModelVariantE``: ``builtinCostModelE.json`` of plutus 1.71.0.0, with its own parameters.
@@ -1039,8 +1087,7 @@ def builtin_cost_model_variant_e() -> BuiltinCostModel:
     and the one Haskell's tests use (``defaultBuiltinCostModelForTesting``,
     ExBudgetingDefaults.hs:296-297).
     """
-    with open(PLUTUS_1_71_COST_MODEL_DIR.joinpath("builtinCostModelE.json")) as f:
-        return parse_builtin_cost_model(json.load(f))
+    return builtin_cost_model_named("E")
 
 
 @functools.lru_cache()
@@ -1049,8 +1096,7 @@ def cek_machine_cost_model_variant_e() -> CekMachineCostModel:
 
     ``defaultCekMachineCostsForTesting`` (ExBudgetingDefaults.hs:293-294).
     """
-    with open(PLUTUS_1_71_COST_MODEL_DIR.joinpath("cekMachineCostsE.json")) as f:
-        return parse_cek_machine_cost_model(json.load(f))
+    return cek_machine_cost_model_named("E")
 
 
 def default_builtin_cost_model_for_testing() -> BuiltinCostModel:
@@ -1065,3 +1111,63 @@ def default_builtin_cost_model_for_testing() -> BuiltinCostModel:
 def default_cek_machine_cost_model_for_testing() -> CekMachineCostModel:
     """``defaultCekMachineCostsForTesting`` (cek machine costs of variant E)."""
     return cek_machine_cost_model_variant_e()
+
+
+def _flatten_cost_model_json(obj, prefix: str, out: Dict[str, int]) -> None:
+    """``flattenObject`` with ``-`` separators, keeping the numeric leaves.
+
+    Haskell: ``extractCostModelParams`` (PlutusCore/Evaluation/Machine/CostModelInterface.hs:334-338).
+    """
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            _flatten_cost_model_json(v, f"{prefix}-{k}" if prefix else k, out)
+    elif isinstance(obj, int) and not isinstance(obj, bool):
+        out[prefix] = obj
+
+
+@functools.lru_cache()
+def _default_cost_model_params_named(name: str) -> Dict[str, int]:
+    if name not in COST_MODEL_NAMES:
+        raise ValueError(f"unknown cost model {name!r}")
+    out: Dict[str, int] = {}
+    for file in (f"builtinCostModel{name}.json", f"cekMachineCosts{name}.json"):
+        with open(PLUTUS_1_71_COST_MODEL_DIR.joinpath(file)) as f:
+            _flatten_cost_model_json(json.load(f), "", out)
+    return out
+
+
+def default_cost_model_params_for_variant(semvar) -> Dict[str, int]:
+    """``defaultCostModelParamsForVariant`` (ExBudgetingDefaults.hs:178-186).
+
+    The flattened parameters (``"addInteger-cpu-arguments-intercept"``,
+    ``"cekApplyCost-exBudgetCPU"``, ...) of the variant's cost model.
+    """
+    from .semantics import cost_model_name_for_variant
+
+    return dict(_default_cost_model_params_named(cost_model_name_for_variant(semvar)))
+
+
+def cost_models_for_variant(
+    semvar, params: Optional[Dict[str, int]] = None
+) -> Tuple[CekMachineCostModel, BuiltinCostModel]:
+    """The machine and builtin cost models of a variant with ``params`` applied.
+
+    Haskell: ``applyCostModelParams`` (CostModelInterface.hs:372-382) onto
+    ``cekCostModelForVariant semvar`` (``mkMachineVariantParametersFor``,
+    PlutusCore/Evaluation/Machine/MachineParameters/Default.hs:66-78):
+    each given parameter replaces the default of the same name; parameters that
+    are not given keep the variant's default. ``params`` uses the flattened names
+    of :func:`default_cost_model_params_for_variant`, as
+    :func:`uplc.ledger_api.param_name.to_cost_model_params` produces them.
+    """
+    merged = default_cost_model_params_for_variant(semvar)
+    if params:
+        merged.update(params)
+    return (
+        updated_cek_machine_cost_model_from_network_config(
+            cek_machine_cost_model_for_variant(semvar), merged
+        ),
+        updated_builtin_cost_model_from_network_config(
+            builtin_cost_model_for_variant(semvar), merged
+        ),
+    )

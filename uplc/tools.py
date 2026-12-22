@@ -22,6 +22,7 @@ from .optimizer.pre_evaluation import PreEvaluationOptimizer
 from .optimizer.remove_force_delay import ForceDelayRemover
 from .parser import Parser
 from .machine import Machine
+from .semantics import BuiltinCaser, BuiltinSemanticsVariant, DEFAULT_SEMANTICS_VARIANT
 from .ast import AST, UPLCDialect, Program, plutus_cbor_dumps, PlutusByteString, Apply
 from .flat_encoder import FlatEncodingVisitor, encode_program, encode_term
 from .flat_decoder import FlatDecodeError, UplcDeserializer, decode_program
@@ -252,11 +253,30 @@ def eval(
     budget: Budget = default_budget(),
     cek_machine_cost_model: CekMachineCostModel = default_cek_machine_cost_model_plutus_v3(),
     builtin_cost_model: BuiltinCostModel = default_builtin_cost_model_plutus_v3(),
+    semantics_variant: BuiltinSemanticsVariant = DEFAULT_SEMANTICS_VARIANT,
+    builtin_caser: typing.Optional[BuiltinCaser] = None,
 ):
     """
     Evaluates the given UPLC program and returns the result
+
+    :param semantics_variant: the builtin semantics variant (A to G). The
+        default, C, is the variant of the default cost model (the PlutusV3
+        network configuration before protocol version 11). To evaluate as the
+        ledger does, take the variant from
+        :func:`uplc.ledger_api.machine_parameters.semantics_variant_for` and the
+        cost models from :func:`uplc.cost_model.builtin_cost_model_for_variant`
+        and :func:`uplc.cost_model.cek_machine_cost_model_for_variant` (with the
+        on-chain parameters applied).
+    :param builtin_caser: how ``case`` treats builtin values; ``None`` picks it
+        from the program version at the newest protocol version.
     """
-    m = Machine(budget, cek_machine_cost_model, builtin_cost_model)
+    m = Machine(
+        budget,
+        cek_machine_cost_model,
+        builtin_cost_model,
+        semantics_variant=semantics_variant,
+        builtin_caser=builtin_caser,
+    )
     if not isinstance(u, Program):
         u = Program((1, 1, 0), u)
     u = apply(u, *args)
