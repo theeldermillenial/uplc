@@ -79,10 +79,11 @@ class Parser:
             "program : PAREN_OPEN PROGRAM version expression PAREN_CLOSE"
         )
         def program(p):
+            # Haskell's parser takes any version (PlutusCore/Parser/ParserCommon.hs:206-212);
+            # only constr/case are checked against it (UntypedPlutusCore/Parser.hs:79,92).
+            # Which versions a ledger language accepts is checked on deserialisation
+            # (uplc.ledger_api.versions).
             version = tuple(map(int, p[2].split(".")))
-            assert (
-                version in PLUTUS_VERSIONS
-            ), "Invalid plutus version (must be 1.0.0 or 1.1.0)"
             return ast.Program(version, p[3])
 
         @self.pg.production("version : NUMBER DOT NUMBER DOT NUMBER")

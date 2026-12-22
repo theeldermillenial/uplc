@@ -45,7 +45,10 @@ except ImportError:
     )
 
 if hasattr(sys, "set_int_max_str_digits"):
-    sys.set_int_max_str_digits(32000)
+    # Plutus integers have no size limit; in semantics variants A-C and F-G
+    # they can exceed 2^262143 (78914 decimal digits), which must still parse
+    # and print.
+    sys.set_int_max_str_digits(0)
 else:
     pass  # Python <= 3.10
 
@@ -350,7 +353,9 @@ class BuiltinByteString(Constant):
 
     def __getitem__(self, item):
         if isinstance(item, BuiltinInteger):
-            assert 0 <= item.value <= len(self.value), "Out of bounds"
+            # indexByteString: ``BS.indexMaybe``, fails outside [0, length).
+            if not 0 <= item.value < len(self.value):
+                raise RuntimeError("Index out of bounds")
             return BuiltinInteger(self.value[item.value])
         raise NotImplementedError()
 
@@ -1111,60 +1116,62 @@ class BuiltInFun(Enum):
     DropPolicies = 105
 
 
+class BuiltinTypeError(RuntimeError):
+    """A builtin argument is not of the type its denotation unlifts (an evaluation failure)."""
+
+
 def typechecked(*typs):
+    """Check the argument types of a builtin denotation before running it.
+
+    Haskell fails a builtin application whose argument does not unlift to the
+    denotation's type (``readKnown``). This raises :class:`BuiltinTypeError`
+    explicitly, so the check also holds under ``python -O``.
+    """
+
     def typecheck_decorator(fun):
+        def check(args):
+            for i, (arg, typ) in enumerate(zip(args, typs)):
+                if not isinstance(arg, typ):
+                    raise BuiltinTypeError(
+                        f"Argument {i} has invalid type, expected type {typ} got {type(arg)} ({arg})"
+                    )
+
+        # The machine reads a denotation's arity from ``__code__.co_argcount``,
+        # so the wrapper keeps a fixed positional signature.
         if len(typs) == 1:
 
             def wrapped_fun(a1):
-                for i, (arg, typ) in enumerate(zip([a1], typs)):
-                    assert isinstance(
-                        arg, typ
-                    ), f"Argument {i} has invalid type, expected type {typ} got {type(arg)} ({arg})"
+                check((a1,))
                 return fun(a1)
 
         elif len(typs) == 2:
 
             def wrapped_fun(a1, a2):
-                for i, (arg, typ) in enumerate(zip([a1, a2], typs)):
-                    assert isinstance(
-                        arg, typ
-                    ), f"Argument {i} has invalid type, expected type {typ} got {type(arg)} ({arg})"
+                check((a1, a2))
                 return fun(a1, a2)
 
         elif len(typs) == 3:
 
             def wrapped_fun(a1, a2, a3):
-                for i, (arg, typ) in enumerate(zip([a1, a2, a3], typs)):
-                    assert isinstance(
-                        arg, typ
-                    ), f"Argument {i} has invalid type, expected type {typ} got {type(arg)} ({arg})"
+                check((a1, a2, a3))
                 return fun(a1, a2, a3)
 
         elif len(typs) == 4:
 
             def wrapped_fun(a1, a2, a3, a4):
-                for i, (arg, typ) in enumerate(zip([a1, a2, a3, a4], typs)):
-                    assert isinstance(
-                        arg, typ
-                    ), f"Argument {i} has invalid type, expected type {typ} got {type(arg)} ({arg})"
+                check((a1, a2, a3, a4))
                 return fun(a1, a2, a3, a4)
 
         elif len(typs) == 5:
 
             def wrapped_fun(a1, a2, a3, a4, a5):
-                for i, (arg, typ) in enumerate(zip([a1, a2, a3, a4, a5], typs)):
-                    assert isinstance(
-                        arg, typ
-                    ), f"Argument {i} has invalid type, expected type {typ} got {type(arg)} ({arg})"
+                check((a1, a2, a3, a4, a5))
                 return fun(a1, a2, a3, a4, a5)
 
         elif len(typs) == 6:
 
             def wrapped_fun(a1, a2, a3, a4, a5, a6):
-                for i, (arg, typ) in enumerate(zip([a1, a2, a3, a4, a5, a6], typs)):
-                    assert isinstance(
-                        arg, typ
-                    ), f"Argument {i} has invalid type, expected type {typ} got {type(arg)} ({arg})"
+                check((a1, a2, a3, a4, a5, a6))
                 return fun(a1, a2, a3, a4, a5, a6)
 
         else:
@@ -1195,8 +1202,12 @@ def _ChooseData(d, v, w, x, y, z):
 
 @typechecked(BuiltinByteString, BuiltinByteString, BuiltinByteString)
 def verify_ed25519(pk: BuiltinByteString, m: BuiltinByteString, s: BuiltinByteString):
-    assert len(pk.value) == 32, "Ed25519S PublicKey should be 32 bytes"
-    assert len(s.value) == 64, "Ed25519S Signature should be 64 bytes"
+    # verifyEd25519Signature (PlutusCore/Crypto/Ed25519.hs): a 32-byte key
+    # and a 64-byte signature, otherwise the builtin fails.
+    if len(pk.value) != 32:
+        raise RuntimeError("Ed25519 public key should be 32 bytes")
+    if len(s.value) != 64:
+        raise RuntimeError("Ed25519 signature should be 64 bytes")
     try:
         nacl.bindings.crypto_sign_open(s.value + m.value, pk.value)
         return BuiltinBool(True)
@@ -1208,8 +1219,20 @@ def verify_ed25519(pk: BuiltinByteString, m: BuiltinByteString, s: BuiltinByteSt
 def verify_ecdsa_secp256k1(
     pk: BuiltinByteString, m: BuiltinByteString, s: BuiltinByteString
 ):
-    # Let the underlying crypto library validate sizes — the Haskell spec
-    # uses varying encodings (compressed/uncompressed pubkeys, DER/compact sigs)
+    # verifyEcdsaSecp256k1Signature (PlutusCore/Crypto/Secp256k1.hs:44-65):
+    # rawDeserialiseVerKeyDSIGN takes a 33-byte compressed key only (a 65-byte
+    # uncompressed key fails), the signature is 64 bytes (r || s) and the
+    # message hash 32 bytes; anything else fails the builtin.
+    if len(pk.value) != 33:
+        raise RuntimeError(
+            "ECDSA SECP256k1 signature verification: Invalid verification key."
+        )
+    if len(s.value) != 64:
+        raise RuntimeError("ECDSA SECP256k1 signature verification: Invalid signature.")
+    if len(m.value) != 32:
+        raise RuntimeError(
+            "ECDSA SECP256k1 signature verification: Invalid message hash."
+        )
     if pysecp256k1 is None:
         _LOGGER.error("libsecp256k1 is not installed. ECDSA verification will not work")
         raise RuntimeError("ECDSA not supported")
@@ -1250,16 +1273,30 @@ def _TailList(xs: BuiltinList):
 
 
 def _MkCons(x, xs):
-    assert isinstance(xs, BuiltinList), "Can only cons onto a list"
-    assert isinstance(x, xs.sample_value.__class__) or (
-        isinstance(x, PlutusData) and (isinstance(xs.sample_value, PlutusData))
-    ), "Can only cons elements of the same type"
-    return BuiltinList([x]) + xs
+    # mkCons fails unless the element has the list's element type (Builtins.hs:1695-1713).
+    if not isinstance(xs, BuiltinList):
+        raise BuiltinTypeError("Can only cons onto a list")
+    if not isinstance(x, Constant) or x.typestring() != xs.sample_value.typestring():
+        raise BuiltinTypeError("Can only cons elements of the same type")
+    return BuiltinList([x] + list(xs.values), xs.sample_value)
+
+
+def _data_list(xs: AST, name: str) -> list:
+    """Unlift a ``[Data]`` argument: any other list type fails."""
+    if not isinstance(xs, BuiltinList) or not isinstance(xs.sample_value, PlutusData):
+        raise BuiltinTypeError(f"{name}: expected a list of data")
+    return list(xs.values)
 
 
 def _MapData(x):
-    assert isinstance(x, BuiltinList), "Can only map over a list"
-    assert isinstance(x.sample_value, BuiltinPair), "Can only map over a list of pairs"
+    # mapDataDenotation :: [(Data, Data)] -> Data (Builtins.hs:1778-1784)
+    if (
+        not isinstance(x, BuiltinList)
+        or not isinstance(x.sample_value, BuiltinPair)
+        or not isinstance(x.sample_value.l_value, PlutusData)
+        or not isinstance(x.sample_value.r_value, PlutusData)
+    ):
+        raise BuiltinTypeError("mapData: expected a list of pairs of data")
     return PlutusMap(tuple((p.l_value, p.r_value) for p in x.values))
 
 
@@ -1364,10 +1401,12 @@ def _read_bit(bytestring: BuiltinByteString, pos: BuiltinInteger):
 
 
 def _write_bits(bytestring: BuiltinByteString, poss: BuiltinList, val: BuiltinBool):
+    # writeBitsD :: BS.ByteString -> [Integer] -> Bool -> ... (Builtins.hs:2217-2247)
+    if not isinstance(poss.sample_value, BuiltinInteger):
+        raise BuiltinTypeError("writeBits: expected a list of integers")
     bits = bitarray.bitarray()
     bits.frombytes(bytestring.value)
     for i, pos in enumerate(poss.values):
-        assert isinstance(pos, BuiltinInteger), "Invalid type of index"
         if not 0 <= pos.value < len(bits):
             raise RuntimeError(f"{i}th index invalid: {pos.value}")
         bits[len(bits) - pos.value - 1] = val.value
@@ -1583,6 +1622,80 @@ def _scale_value(c: BuiltinInteger, v: BuiltinValue):
     return BuiltinValue(_value.scale_value(c.value, v.entries))
 
 
+# --- Builtin batch 7 (flat tags 101-105) ---------------------------------------------
+#
+# No protocol version enables these yet (``futurePV`` in Versions.hs); the
+# machine still evaluates them, as Haskell's ``uplc`` does.
+
+#: ``maximumIndexCount`` (PlutusCore/Arrays.hs:34-36).
+_MULTI_INDEX_MAXIMUM_INDEX_COUNT = 1024
+#: ``policyFilterMaxSize`` (PlutusCore/Value.hs:466-469).
+_POLICY_FILTER_MAX_SIZE = 8191
+
+
+def _list_of(xs: AST, typ, name: str) -> list:
+    """Unlift a list constant whose element type is ``typ`` (fails on any other list type)."""
+    if not isinstance(xs, BuiltinList) or not isinstance(xs.sample_value, typ):
+        raise RuntimeError(f"{name}: expected a list of {typ.__name__}")
+    return list(xs.values)
+
+
+def _multi_index_array(xs: BuiltinArray, ixs: BuiltinList):
+    """``multiIndexArray`` (Builtins.hs:2500-2516, Arrays.hs:48-69).
+
+    The elements at the given indices, in order; at most 1024 indices, each in range.
+    """
+    if not isinstance(xs, BuiltinArray):
+        raise RuntimeError("multiIndexArray: expected an array")
+    indices = _list_of(ixs, BuiltinInteger, "multiIndexArray")
+    if len(indices) > _MULTI_INDEX_MAXIMUM_INDEX_COUNT:
+        raise RuntimeError("multiIndexArray: too many indices (maximum is 1024)")
+    out = []
+    n = len(xs.values)
+    for i in indices:
+        if not 0 <= i.value < n:
+            raise RuntimeError("multiIndexArray: array index out of bounds")
+        out.append(xs.values[i.value])
+    return BuiltinList(out, xs.sample_value)
+
+
+@typechecked(BuiltinValue)
+def _policies(v: BuiltinValue):
+    """``policies`` (Builtins.hs:2517-2523, Value.hs:462-464): the currency symbols, ascending."""
+    return BuiltinList(
+        [BuiltinByteString(c) for c, _ in v.entries], BuiltinByteString(b"")
+    )
+
+
+@typechecked(BuiltinValue)
+def _asset_count(v: BuiltinValue):
+    """``assetCount`` (Builtins.hs:2524-2530): ``Value.totalSize``, the number of entries."""
+    return BuiltinInteger(sum(len(tokens) for _, tokens in v.entries))
+
+
+def _policy_filter(keep: bool, name: str):
+    """``keepPolicies``/``dropPolicies`` (Builtins.hs:2531-2544, Value.hs:481-503).
+
+    Ids longer than 32 bytes are skipped (``mapMaybe k``); a Value with more than
+    8191 currencies fails.
+    """
+
+    def run(ps: BuiltinList, v: BuiltinValue):
+        policies = _list_of(ps, BuiltinByteString, name)
+        if not isinstance(v, BuiltinValue):
+            raise RuntimeError(f"{name}: expected a value")
+        if len(v.entries) > _POLICY_FILTER_MAX_SIZE:
+            raise RuntimeError(
+                f"{name}: maximum number of policies ({_POLICY_FILTER_MAX_SIZE}) exceeded"
+            )
+        wanted = {p.value for p in policies if _value.is_key(p.value)}
+        return BuiltinValue(
+            tuple((c, t) for c, t in v.entries if (c in wanted) == keep)
+        )
+
+    return run
+
+
 two_ints = typechecked(BuiltinInteger, BuiltinInteger)
 two_bytestrings = typechecked(BuiltinByteString, BuiltinByteString)
 two_strings = typechecked(BuiltinString, BuiltinString)
@@ -1661,11 +1774,14 @@ BuiltInFunEvalMap = {
         lambda l: BuiltinBool(l.values == [])
     ),
     BuiltInFun.ChooseData: _ChooseData,
+    # constrDataD :: Integer/Word64 -> [Data] -> Data (Builtins.hs:1763-1777)
     BuiltInFun.ConstrData: typechecked(BuiltinInteger, BuiltinList)(
-        lambda x, y: PlutusConstr(x.value, y.values)
+        lambda x, y: PlutusConstr(x.value, _data_list(y, "constrData"))
     ),
     BuiltInFun.MapData: _MapData,
-    BuiltInFun.ListData: typechecked(BuiltinList)(lambda x: PlutusList(x.values)),
+    BuiltInFun.ListData: typechecked(BuiltinList)(
+        lambda x: PlutusList(_data_list(x, "listData"))
+    ),
     BuiltInFun.IData: typechecked(BuiltinInteger)(lambda x: PlutusInteger(x.value)),
     BuiltInFun.BData: single_bytestring(lambda x: PlutusByteString(x.value)),
     BuiltInFun.UnConstrData: single_data_constr(
@@ -1687,12 +1803,17 @@ BuiltInFunEvalMap = {
     BuiltInFun.EqualsData: typechecked(PlutusData, PlutusData)(
         lambda x, y: BuiltinBool(x == y)
     ),
-    BuiltInFun.MkPairData: typechecked(Constant, Constant)(
+    # mkPairDataDenotation :: Data -> Data -> (Data, Data) (Builtins.hs:1876-1882)
+    BuiltInFun.MkPairData: typechecked(PlutusData, PlutusData)(
         lambda x, y: BuiltinPair(x, y)
     ),
-    BuiltInFun.MkNilData: lambda _: BuiltinList([], PlutusData()),
-    BuiltInFun.MkNilPairData: lambda _: BuiltinList(
-        [], BuiltinPair(PlutusData(), PlutusData())
+    # mkNilDataDenotation :: () -> [Data] (Builtins.hs:1883-1902): the argument
+    # must be the unit constant.
+    BuiltInFun.MkNilData: typechecked(BuiltinUnit)(
+        lambda _: BuiltinList([], PlutusData())
+    ),
+    BuiltInFun.MkNilPairData: typechecked(BuiltinUnit)(
+        lambda _: BuiltinList([], BuiltinPair(PlutusData(), PlutusData()))
     ),
     BuiltInFun.SerialiseData: single_data(
         lambda x: BuiltinByteString(plutus_cbor_dumps(x))
@@ -1804,8 +1925,7 @@ BuiltInFunEvalMap = {
     BuiltInFun.Bls12_381_FinalVerify: typechecked(
         BuiltinBLS12381Mlresult, BuiltinBLS12381Mlresult
     )(lambda x, y: BuiltinBool(pyblst().final_verify(x.value, y.value))),
-    # Batch 6 (flat tags 87-100). Batch 7 (101-105) is not enabled at any
-    # protocol version and has no denotation here yet.
+    # Batch 6 (flat tags 87-100).
     BuiltInFun.ExpModInteger: _exp_mod_integer,
     BuiltInFun.DropList: _drop_list,
     BuiltInFun.LengthOfArray: _length_of_array,
@@ -1824,6 +1944,12 @@ BuiltInFunEvalMap = {
     BuiltInFun.ValueData: _value_data,
     BuiltInFun.UnValueData: _un_value_data,
     BuiltInFun.ScaleValue: _scale_value,
+    # Batch 7 (flat tags 101-105).
+    BuiltInFun.MultiIndexArray: _multi_index_array,
+    BuiltInFun.Policies: _policies,
+    BuiltInFun.AssetCount: _asset_count,
+    BuiltInFun.KeepPolicies: _policy_filter(True, "keepPolicies"),
+    BuiltInFun.DropPolicies: _policy_filter(False, "dropPolicies"),
 }
 
 BuiltInFunForceMap = defaultdict(int)
