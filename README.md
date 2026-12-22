@@ -49,7 +49,8 @@ uplc dump examples/fibonacci.uplc --dialect legacy-aiken
 # Evaluate a UPLC program on UPLC input
 uplc eval examples/fibonacci.uplc "(con integer 5)"
 
-# Evaluate with a given builtin semantics variant (A-G) and its cost model, as `uplc evaluate -S`
+# Evaluate with a given builtin semantics variant (A-G) and its cost model, as `uplc evaluate -S`.
+# The program is evaluated as written, without optimisation, so result and budget match Haskell's.
 uplc eval --semantics-variant G examples/fibonacci.uplc "(con integer 5)"
 
 # Build smart contract artifacts from the UPLC program
