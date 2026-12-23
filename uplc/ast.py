@@ -24,25 +24,14 @@ from Crypto.Hash.RIPEMD160 import RIPEMD160Hash
 
 from . import value as _value
 
-try:
-    import pysecp256k1
-except ImportError as e:
-    pysecp256k1 = None
+# libsecp256k1 and blst are loaded (or the import fails) in uplc.crypto_libs,
+# mirroring plutus-core's with-crypto build: see that module.
+from . import crypto_libs as _crypto
+from .crypto_libs import pysecp256k1, schnorrsig
 
-try:
-    import pysecp256k1.extrakeys
-    import pysecp256k1.schnorrsig as schnorrsig
-except (RuntimeError, ImportError) as e:
-    schnorrsig = None
-
-try:
-    from pyblst import BlstP1Element, BlstP2Element, BlstFP12Element
-except ImportError:
-    BlstP1Element, BlstP2Element, BlstFP12Element = (
-        type("BlstP1Element", (), {}),
-        type("BlstP2Element", (), {}),
-        type("BlstFP12Element", (), {}),
-    )
+BlstP1Element = _crypto.pyblst.BlstP1Element
+BlstP2Element = _crypto.pyblst.BlstP2Element
+BlstFP12Element = _crypto.pyblst.BlstFP12Element
 
 if hasattr(sys, "set_int_max_str_digits"):
     # Plutus integers have no size limit; in semantics variants A-C and F-G
@@ -51,17 +40,6 @@ if hasattr(sys, "set_int_max_str_digits"):
     sys.set_int_max_str_digits(0)
 else:
     pass  # Python <= 3.10
-
-
-@functools.lru_cache()
-def pyblst():
-    try:
-        import pyblst
-    except ImportError:
-        raise RuntimeError(
-            "BLS extensions not installed. Run 'pip install \"uplc[bls]\"', 'pip install pyblst' or 'uv sync --dev' for bls primitive support."
-        )
-    return pyblst
 
 
 class IndefiniteList:
@@ -1202,12 +1180,16 @@ def _ChooseData(d, v, w, x, y, z):
 
 @typechecked(BuiltinByteString, BuiltinByteString, BuiltinByteString)
 def verify_ed25519(pk: BuiltinByteString, m: BuiltinByteString, s: BuiltinByteString):
-    # verifyEd25519Signature (PlutusCore/Crypto/Ed25519.hs): a 32-byte key
-    # and a 64-byte signature, otherwise the builtin fails.
+    """``verifyEd25519Signature`` (PlutusCore/Crypto/Ed25519.hs:23-45).
+
+    ``rawDeserialiseVerKeyDSIGN @Ed25519DSIGN`` takes exactly 32 bytes and
+    ``rawDeserialiseSigDSIGN`` exactly 64, checked in that order; anything else
+    fails the builtin. libsodium's verification then decides True or False.
+    """
     if len(pk.value) != 32:
-        raise RuntimeError("Ed25519 public key should be 32 bytes")
+        raise RuntimeError("Ed25519 signature verification: Invalid verification key.")
     if len(s.value) != 64:
-        raise RuntimeError("Ed25519 signature should be 64 bytes")
+        raise RuntimeError("Ed25519 signature verification: Invalid signature.")
     try:
         nacl.bindings.crypto_sign_open(s.value + m.value, pk.value)
         return BuiltinBool(True)
@@ -1215,50 +1197,122 @@ def verify_ed25519(pk: BuiltinByteString, m: BuiltinByteString, s: BuiltinByteSt
         return BuiltinBool(False)
 
 
+def _secp256k1_parse(parse, data: bytes, loc: str, what: str):
+    """Run a libsecp256k1 parse; a rejection fails the builtin with ``loc: what``.
+
+    cardano-crypto-class's ``rawDeserialise*DSIGN`` returns ``Nothing`` when the
+    C parse returns 0, and the plutus-core builtin turns that into a failure.
+    """
+    try:
+        return parse(data)
+    except pysecp256k1.Libsecp256k1Exception as e:
+        raise RuntimeError(f"{loc}: {what}") from e
+
+
+_ECDSA_LOC = "ECDSA SECP256k1 signature verification"
+_SCHNORR_LOC = "Schnorr SECP256k1 signature verification"
+
+
 @typechecked(BuiltinByteString, BuiltinByteString, BuiltinByteString)
 def verify_ecdsa_secp256k1(
     pk: BuiltinByteString, m: BuiltinByteString, s: BuiltinByteString
 ):
-    # verifyEcdsaSecp256k1Signature (PlutusCore/Crypto/Secp256k1.hs:44-65):
-    # rawDeserialiseVerKeyDSIGN takes a 33-byte compressed key only (a 65-byte
-    # uncompressed key fails), the signature is 64 bytes (r || s) and the
-    # message hash 32 bytes; anything else fails the builtin.
+    """``verifyEcdsaSecp256k1Signature`` (PlutusCore/Crypto/Secp256k1.hs:44-65).
+
+    The checks run in Haskell's order, each failing the builtin:
+
+    1. ``rawDeserialiseVerKeyDSIGN @EcdsaSecp256k1DSIGN``: exactly 33 bytes
+       (``SECP256K1_ECDSA_PUBKEY_BYTES``, cardano-crypto-class
+       SECP256K1/Constants.hsc:25), so a 65-byte uncompressed key fails even
+       though libsecp256k1 would parse it, then ``secp256k1_ec_pubkey_parse``;
+    2. ``rawDeserialiseSigDSIGN``: exactly 64 bytes, then
+       ``secp256k1_ecdsa_signature_parse_compact`` (r or s not below the group
+       order fails);
+    3. ``toMessageHash``: exactly 32 bytes.
+
+    Then ``secp256k1_ecdsa_verify`` decides True or False; it returns False
+    for a non-normalised (high s) signature, in both implementations.
+    """
+    _crypto.require_secp256k1("verifyEcdsaSecp256k1Signature")
     if len(pk.value) != 33:
-        raise RuntimeError(
-            "ECDSA SECP256k1 signature verification: Invalid verification key."
-        )
+        raise RuntimeError(f"{_ECDSA_LOC}: Invalid verification key.")
+    pubkey = _secp256k1_parse(
+        pysecp256k1.ec_pubkey_parse, pk.value, _ECDSA_LOC, "Invalid verification key."
+    )
     if len(s.value) != 64:
-        raise RuntimeError("ECDSA SECP256k1 signature verification: Invalid signature.")
+        raise RuntimeError(f"{_ECDSA_LOC}: Invalid signature.")
+    sig = _secp256k1_parse(
+        pysecp256k1.ecdsa_signature_parse_compact,
+        s.value,
+        _ECDSA_LOC,
+        "Invalid signature.",
+    )
     if len(m.value) != 32:
-        raise RuntimeError(
-            "ECDSA SECP256k1 signature verification: Invalid message hash."
-        )
-    if pysecp256k1 is None:
-        _LOGGER.error("libsecp256k1 is not installed. ECDSA verification will not work")
-        raise RuntimeError("ECDSA not supported")
-    pubkey = pysecp256k1.ec_pubkey_parse(pk.value)
-    sig = pysecp256k1.ecdsa_signature_parse_compact(s.value)
-    res = pysecp256k1.ecdsa_verify(sig, pubkey, m.value)
-    return BuiltinBool(res)
+        raise RuntimeError(f"{_ECDSA_LOC}: Invalid message hash.")
+    return BuiltinBool(pysecp256k1.ecdsa_verify(sig, pubkey, m.value))
 
 
 @typechecked(BuiltinByteString, BuiltinByteString, BuiltinByteString)
 def verify_schnorr_secp256k1(
     pk: BuiltinByteString, m: BuiltinByteString, s: BuiltinByteString
 ):
-    if pysecp256k1 is None:
-        _LOGGER.error(
-            "libsecp256k1 is not installed. Schnorr verification will not work"
-        )
-        raise RuntimeError("Schnorr not supported")
-    if schnorrsig is None:
-        _LOGGER.error(
-            "libsecp256k1 is installed without schnorr support. Schnorr verification will not work"
-        )
-        raise RuntimeError("Schnorr not supported")
-    pubkey = pysecp256k1.extrakeys.xonly_pubkey_parse(pk.value)
-    res = schnorrsig.schnorrsig_verify(s.value, m.value, pubkey)
-    return BuiltinBool(res)
+    """``verifySchnorrSecp256k1Signature`` (PlutusCore/Crypto/Secp256k1.hs:87-106).
+
+    1. ``rawDeserialiseVerKeyDSIGN @SchnorrSecp256k1DSIGN``: exactly 32 bytes
+       (``SECP256K1_SCHNORR_PUBKEY_BYTES``), then
+       ``secp256k1_xonly_pubkey_parse`` (cardano-crypto-class
+       DSIGN/SchnorrSecp256k1.hs:189-201);
+    2. ``rawDeserialiseSigDSIGN``: exactly 64 bytes, with no parse
+       (SchnorrSecp256k1.hs:208-211).
+
+    The message has any length. ``secp256k1_schnorrsig_verify`` decides True
+    or False.
+    """
+    _crypto.require_secp256k1("verifySchnorrSecp256k1Signature")
+    if len(pk.value) != 32:
+        raise RuntimeError(f"{_SCHNORR_LOC}: Invalid verification key.")
+    pubkey = _secp256k1_parse(
+        _crypto.extrakeys.xonly_pubkey_parse,
+        pk.value,
+        _SCHNORR_LOC,
+        "Invalid verification key.",
+    )
+    if len(s.value) != 64:
+        raise RuntimeError(f"{_SCHNORR_LOC}: Invalid signature.")
+    return BuiltinBool(schnorrsig.schnorrsig_verify(s.value, m.value, pubkey))
+
+
+def _bls_uncompress(element_type, blst_class, size: int, op: str):
+    """``bls12_381_G{1,2}_uncompress``: ``blsUncompress`` (cardano-crypto-class
+    EllipticCurve/BLS12_381/Internal.hs:949-963) fails with
+    ``BLST_BAD_ENCODING`` unless the input is exactly the compressed size (48
+    bytes for G1, 96 for G2; PlutusCore/Crypto/BLS12_381/G1.hs:206-207,
+    G2.hs:163-164), then on a bad encoding, then on a point outside the
+    subgroup (blst does the last two)."""
+
+    @typechecked(BuiltinByteString)
+    def uncompress(x: BuiltinByteString):
+        _crypto.require_bls12_381(op)
+        if len(x.value) != size:
+            raise RuntimeError(f"{op}: BLST_BAD_ENCODING")
+        return element_type(blst_class.uncompress(x.value))
+
+    return uncompress
+
+
+def _bls_hash_to_group(element_type, blst_class, op: str):
+    """``bls12_381_G{1,2}_hashToGroup``: a DST longer than 255 bytes fails with
+    ``HashToCurveDstTooBig`` (PlutusCore/Crypto/BLS12_381/G1.hs:177-181,
+    G2.hs:135-139); otherwise blst hashes the message."""
+
+    @typechecked(BuiltinByteString, BuiltinByteString)
+    def hash_to_group(msg: BuiltinByteString, dst: BuiltinByteString):
+        _crypto.require_bls12_381(op)
+        if len(dst.value) > 255:
+            raise RuntimeError(f"{op}: HashToCurveDstTooBig")
+        return element_type(blst_class.hash_to_group(msg.value, dst.value))
+
+    return hash_to_group
 
 
 def _quot(a, b):
@@ -1862,8 +1916,11 @@ BuiltInFunEvalMap = {
     BuiltInFun.Ripemd_160: typechecked(BuiltinByteString)(
         lambda x: BuiltinByteString(RIPEMD160Hash(x.value).digest())
     ),
-    BuiltInFun.Bls12_381_G1_Uncompress: typechecked(BuiltinByteString)(
-        lambda x: BuiltinBLS12381G1Element(pyblst().BlstP1Element.uncompress(x.value))
+    BuiltInFun.Bls12_381_G1_Uncompress: _bls_uncompress(
+        BuiltinBLS12381G1Element,
+        BlstP1Element,
+        48,
+        "bls12_381_G1_uncompress",
     ),
     BuiltInFun.Bls12_381_G1_Compress: typechecked(BuiltinBLS12381G1Element)(
         lambda x: BuiltinByteString(x.value.compress())
@@ -1877,20 +1934,21 @@ BuiltInFunEvalMap = {
     BuiltInFun.Bls12_381_G1_ScalarMul: typechecked(
         BuiltinInteger, BuiltinBLS12381G1Element
     )(lambda x, y: BuiltinBLS12381G1Element(y.value.scalar_mul(x.value))),
-    BuiltInFun.Bls12_381_G1_HashToGroup: typechecked(
-        BuiltinByteString, BuiltinByteString
-    )(
-        lambda x, y: BuiltinBLS12381G1Element(
-            pyblst().BlstP1Element.hash_to_group(x.value, y.value)
-        )
+    BuiltInFun.Bls12_381_G1_HashToGroup: _bls_hash_to_group(
+        BuiltinBLS12381G1Element,
+        BlstP1Element,
+        "bls12_381_G1_hashToGroup",
     ),
     BuiltInFun.Bls12_381_G1_Equal: typechecked(
         BuiltinBLS12381G1Element, BuiltinBLS12381G1Element
     )(
         lambda x, y: BuiltinBool(x.value == y.value),
     ),
-    BuiltInFun.Bls12_381_G2_Uncompress: typechecked(BuiltinByteString)(
-        lambda x: BuiltinBLS12381G2Element(pyblst().BlstP2Element.uncompress(x.value))
+    BuiltInFun.Bls12_381_G2_Uncompress: _bls_uncompress(
+        BuiltinBLS12381G2Element,
+        BlstP2Element,
+        96,
+        "bls12_381_G2_uncompress",
     ),
     BuiltInFun.Bls12_381_G2_Compress: typechecked(BuiltinBLS12381G2Element)(
         lambda x: BuiltinByteString(x.value.compress())
@@ -1904,12 +1962,10 @@ BuiltInFunEvalMap = {
     BuiltInFun.Bls12_381_G2_ScalarMul: typechecked(
         BuiltinInteger, BuiltinBLS12381G2Element
     )(lambda x, y: BuiltinBLS12381G2Element(y.value.scalar_mul(x.value))),
-    BuiltInFun.Bls12_381_G2_HashToGroup: typechecked(
-        BuiltinByteString, BuiltinByteString
-    )(
-        lambda x, y: BuiltinBLS12381G2Element(
-            pyblst().BlstP2Element.hash_to_group(x.value, y.value)
-        )
+    BuiltInFun.Bls12_381_G2_HashToGroup: _bls_hash_to_group(
+        BuiltinBLS12381G2Element,
+        BlstP2Element,
+        "bls12_381_G2_hashToGroup",
     ),
     BuiltInFun.Bls12_381_G2_Equal: typechecked(
         BuiltinBLS12381G2Element, BuiltinBLS12381G2Element
@@ -1918,13 +1974,17 @@ BuiltInFunEvalMap = {
     ),
     BuiltInFun.Bls12_381_MillerLoop: typechecked(
         BuiltinBLS12381G1Element, BuiltinBLS12381G2Element
-    )(lambda x, y: BuiltinBLS12381Mlresult(pyblst().miller_loop(x.value, y.value))),
+    )(
+        lambda x, y: BuiltinBLS12381Mlresult(
+            _crypto.pyblst.miller_loop(x.value, y.value)
+        )
+    ),
     BuiltInFun.Bls12_381_MulMlResult: typechecked(
         BuiltinBLS12381Mlresult, BuiltinBLS12381Mlresult
     )(lambda x, y: BuiltinBLS12381Mlresult(x.value * y.value)),
     BuiltInFun.Bls12_381_FinalVerify: typechecked(
         BuiltinBLS12381Mlresult, BuiltinBLS12381Mlresult
-    )(lambda x, y: BuiltinBool(pyblst().final_verify(x.value, y.value))),
+    )(lambda x, y: BuiltinBool(_crypto.pyblst.final_verify(x.value, y.value))),
     # Batch 6 (flat tags 87-100).
     BuiltInFun.ExpModInteger: _exp_mod_integer,
     BuiltInFun.DropList: _drop_list,
@@ -1932,10 +1992,14 @@ BuiltInFunEvalMap = {
     BuiltInFun.ListToArray: _list_to_array,
     BuiltInFun.IndexArray: _index_array,
     BuiltInFun.Bls12_381_G1_MultiScalarMul: _multi_scalar_mul(
-        BuiltinBLS12381G1Element, lambda: pyblst().BlstP1Element(), "G1.multiScalarMul"
+        BuiltinBLS12381G1Element,
+        lambda: _crypto.pyblst.BlstP1Element(),
+        "G1.multiScalarMul",
     ),
     BuiltInFun.Bls12_381_G2_MultiScalarMul: _multi_scalar_mul(
-        BuiltinBLS12381G2Element, lambda: pyblst().BlstP2Element(), "G2.multiScalarMul"
+        BuiltinBLS12381G2Element,
+        lambda: _crypto.pyblst.BlstP2Element(),
+        "G2.multiScalarMul",
     ),
     BuiltInFun.InsertCoin: _insert_coin,
     BuiltInFun.LookupCoin: _lookup_coin,
