@@ -1,19 +1,124 @@
+"""Cost models and costing functions of plutus-core 1.71.0.0.
+
+Haskell: ``PlutusCore.Evaluation.Machine.CostingFun.Core`` (the costing
+function forms), ``PlutusCore.Evaluation.Machine.CostingFun.JSON`` (their JSON
+names), ``PlutusCore.Evaluation.Machine.CostModelInterface`` (applying
+cost-model parameters), ``PlutusCore.Evaluation.Machine.ExBudgetingDefaults``
+(the default cost models per semantics variant) and
+``UntypedPlutusCore.Evaluation.Machine.Cek.CekMachineCosts``.
+
+A costing function maps the argument sizes of a builtin to a cost
+**stream** (:mod:`uplc.cost_stream`), not to one number: each argument size is
+itself a stream (:mod:`uplc.ex_memory_usage`), and every arithmetic step is a
+saturating ``SatInt`` operation (:mod:`uplc.sat_int`) done in the order
+``CostingFun/Core.hs`` does it. :meth:`CostingFun.stream` is the faithful
+form; :meth:`CostingFun.cost` sums the stream for single-element sizes.
+"""
+
 import copy
 import dataclasses
 import datetime
 import enum
 import functools
 import json
-import math
 from pathlib import Path
-from typing import Dict, Any, Union, List, Optional, Tuple
+from typing import Callable, Dict, Any, Union, List, Optional, Tuple
 from enum import Enum
 
 
 from .ast import BuiltInFun, AST
+from .cost_stream import (
+    CostStream,
+    add_cost_stream,
+    min_cost_stream,
+    sum_cost_stream,
+)
+from .sat_int import divided_by, from_integer
 
-# 30000000 appears to be default (see https://github.com/aiken-lang/aiken/blob/e1d46fa8f063445da8c0372e3c031c8a11ad0b14/crates/uplc/src/machine/cost_model.rs#L3376)
-DEFAULT_COST_COEFF = 30000000000
+#: A lazily computed argument size: ``memoryUsage`` is only forced by costing
+#: functions that look at it (Note [ExMemoryUsage instances for non-constants],
+#: ExMemoryUsage.hs), so a constant-cost builtin never measures its arguments.
+SizeThunk = Callable[[], CostStream]
+
+
+def _p(x: int, y: int) -> int:
+    """``x + y`` on ``CostingInteger`` (``plusSI``)."""
+    return from_integer(x + y)
+
+
+def _m(x: int, y: int) -> int:
+    """``x * y`` on ``CostingInteger`` (``timesSI``)."""
+    return from_integer(x * y)
+
+
+def _size(s: int) -> SizeThunk:
+    """A single-element size stream (``CostLast s``)."""
+    return lambda: [s]
+
+
+def scale_linearly(intercept: int, slope: int, costs: CostStream) -> CostStream:
+    """``scaleLinearly`` (CostingFun/Core.hs:316-321).
+
+    Each element is multiplied by the slope, then the intercept is added as a
+    stream of its own (``addCostStream (CostLast intercept)``).
+    """
+    return add_cost_stream([intercept], [_m(slope, c) for c in costs])
+
+
+def scale_quadratically(c0: int, c1: int, c2: int, costs: CostStream) -> CostStream:
+    """``scaleQuadratically`` (CostingFun/Core.hs:323-349) for ``c0 + c1*x + c2*x^2``.
+
+    The polynomial is evaluated lazily over the stream: with ``r`` the running
+    total of the elements seen so far, element ``x`` contributes
+    ``2*a*x*r + a*x*x + b*x`` (``a = c2``, ``b = c1``), and ``c0`` is added as
+    a stream of its own.
+    """
+    a, b = c2, c1
+    out: CostStream = []
+    r = 0
+    for x in costs:
+        # f x = 2 * a * x * r + a * x * x + b * x
+        out.append(_p(_p(_m(_m(_m(2, a), x), r), _m(_m(a, x), x)), _m(b, x)))
+        r = _p(r, x)
+    return add_cost_stream([c0], out)
+
+
+def scale_linearly_two_variables(
+    intercept: int, slope1: int, costs1: CostStream, slope2: int, costs2: CostStream
+) -> CostStream:
+    """``scaleLinearlyTwoVariables`` (CostingFun/Core.hs:613-626)."""
+    return add_cost_stream(
+        [intercept],
+        add_cost_stream(
+            [_m(slope1, c) for c in costs1], [_m(slope2, c) for c in costs2]
+        ),
+    )
+
+
+def evaluate_two_variable_quadratic_function(
+    minimum: int,
+    c00: int,
+    c10: int,
+    c01: int,
+    c20: int,
+    c11: int,
+    c02: int,
+    x: int,
+    y: int,
+) -> int:
+    """``evaluateTwoVariableQuadraticFunction`` (CostingFun/Core.hs:424-441).
+
+    ``max minVal (c00 + c10*x + c01*y + c20*x*x + c11*x*y + c02*y*y)``, with
+    ``+`` and ``*`` left-associative and saturating at every step.
+    """
+    poly = _p(
+        _p(
+            _p(_p(_p(c00, _m(c10, x)), _m(c01, y)), _m(_m(c20, x), x)),
+            _m(_m(c11, x), y),
+        ),
+        _m(_m(c02, y), y),
+    )
+    return max(minimum, poly)
 
 
 class BudgetMode(Enum):
@@ -78,9 +183,26 @@ class Budget:
         return self.cpu < 0 or self.memory < 0
 
 
+def _get(network_config: Dict[str, int], key: str, current: int) -> int:
+    """A parameter from ``network_config``, or the model's own value if absent.
+
+    ``applyParams`` (CostModelInterface.hs:288-317) merges the given parameters
+    over the model's flattened JSON with ``Map.preserveMissing``: a parameter
+    that is not given keeps the value the model already has.
+    """
+    return network_config.get(key, current)
+
+
 class CostingFun:
-    def cost(self, *memories: int, values: List[AST] = ()) -> int:
+    """A costing function: one ``Model<N>Arguments`` constructor of CostingFun/Core.hs."""
+
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        """The cost stream for the given (lazy) argument size streams."""
         raise NotImplementedError("Abstract cost not implemented")
+
+    def cost(self, *sizes: int) -> int:
+        """The total cost for single-element argument sizes (``sumCostStream``)."""
+        return sum_cost_stream(self.stream(*(_size(s) for s in sizes)))
 
     @classmethod
     def from_arguments(cls, arguments: Union[Dict[str, Any]]):
@@ -100,10 +222,12 @@ class CostingFun:
 
 @dataclasses.dataclass
 class ConstantCost(CostingFun):
+    """``Model<N>ArgumentsConstantCost``: ``CostLast c``."""
+
     constant: int = 0
 
-    def cost(self, *memories: int, values=()) -> int:
-        return self.constant
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        return [self.constant]
 
     @classmethod
     def from_arguments(cls, arguments: int):
@@ -112,16 +236,18 @@ class ConstantCost(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.constant = network_config.get(f"{prefix}-arguments", DEFAULT_COST_COEFF)
+        self.constant = _get(network_config, f"{prefix}-arguments", self.constant)
 
 
 @dataclasses.dataclass
 class LinearCost(CostingFun):
+    """``OneVariableLinearFunction`` applied to the first size: ``scaleLinearly``."""
+
     intercept: int = 0
     slope: int = 0
 
-    def cost(self, *memories: int, values=()) -> int:
-        return self.intercept + self.slope * memories[0]
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        return scale_linearly(self.intercept, self.slope, sizes[0]())
 
     @classmethod
     def from_arguments(cls, arguments: Dict[str, int]):
@@ -130,14 +256,16 @@ class LinearCost(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.intercept = network_config.get(
-            f"{prefix}-arguments-intercept", DEFAULT_COST_COEFF
+        self.intercept = _get(
+            network_config, f"{prefix}-arguments-intercept", self.intercept
         )
-        self.slope = network_config.get(f"{prefix}-arguments-slope", DEFAULT_COST_COEFF)
+        self.slope = _get(network_config, f"{prefix}-arguments-slope", self.slope)
 
 
 @dataclasses.dataclass
 class Derived(CostingFun):
+    """A one-variable linear model applied to some function of the sizes."""
+
     model: CostingFun
 
     @classmethod
@@ -152,96 +280,126 @@ class Derived(CostingFun):
 
 @dataclasses.dataclass
 class LinearInX(Derived):
-    def cost(self, *memories: int, values=()) -> int:
-        return self.model.cost(memories[0])
+    """``Model<N>ArgumentsLinearInX``: ``scaleLinearly`` over the first size stream."""
+
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        return self.model.stream(sizes[0])
 
 
 @dataclasses.dataclass
 class LinearInY(Derived):
-    def cost(self, *memories: int, values=()) -> int:
-        return self.model.cost(memories[1])
+    """``Model<N>ArgumentsLinearInY``: over the second size stream."""
 
-
-@dataclasses.dataclass
-class LinearInMaxYz(Derived):
-    def cost(self, *memories: int, values=()) -> int:
-        return self.model.cost(max(memories[1], memories[2]))
-
-
-@dataclasses.dataclass
-class LiteralInX(Derived):
-    def cost(self, *memories: int, values=()) -> int:
-        return self.model.cost(values[0].literal_cost())
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        return self.model.stream(sizes[1])
 
 
 @dataclasses.dataclass
 class LinearInZ(Derived):
-    def cost(self, *memories: int, values=()) -> int:
-        return self.model.cost(memories[2])
+    """``ModelThreeArgumentsLinearInZ``: over the third size stream."""
+
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        return self.model.stream(sizes[2])
+
+
+@dataclasses.dataclass
+class LinearInU(Derived):
+    """``ModelFourArgumentsLinearInU``: over the fourth size stream (CostingFun/Core.hs:864-867)."""
+
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        return self.model.stream(sizes[3])
+
+
+@dataclasses.dataclass
+class LinearInMaxYz(Derived):
+    """``ModelThreeArgumentsLinearInMaxYZ`` (CostingFun/Core.hs:799-805): ``max size2 size3``."""
+
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        y = sum_cost_stream(sizes[1]())
+        z = sum_cost_stream(sizes[2]())
+        return self.model.stream(_size(max(y, z)))
 
 
 @dataclasses.dataclass
 class AddedSizes(Derived):
-    def cost(self, *memories: int, values=()) -> int:
-        return self.model.cost(sum(memories))
+    """``ModelTwoArgumentsAddedSizes`` (CostingFun/Core.hs:634-638): over ``addCostStream costs1 costs2``."""
+
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        return self.model.stream(lambda: add_cost_stream(sizes[0](), sizes[1]()))
 
 
 @dataclasses.dataclass
 class SubtractedSizes(Derived):
+    """``ModelTwoArgumentsSubtractedSizes`` (CostingFun/Core.hs:638-644): ``max minSize (size1 - size2)``."""
+
     minimum: int = 0
 
-    def cost(self, *memories: int, values=()) -> int:
-        return self.model.cost(max(memories[0] - memories[1], self.minimum))
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        x = sum_cost_stream(sizes[0]())
+        y = sum_cost_stream(sizes[1]())
+        return self.model.stream(_size(max(self.minimum, from_integer(x - y))))
 
     @classmethod
     def from_arguments(cls, arguments: Union[Dict[str, Any]]):
-        min = arguments.get("minimum", DEFAULT_COST_COEFF)
-        if "minimum" in arguments:
-            del arguments["minimum"]
-        return cls(
-            CostingFun.from_arguments(arguments),
-            min,
-        )
+        # ModelSubtractedSizes has three fields; the JSON decoder requires all.
+        arguments = dict(arguments)
+        minimum = arguments.pop("minimum")
+        return cls(CostingFun.from_arguments(arguments), minimum)
 
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
         self.model.update_from_network_config(network_config, prefix)
-        self.minimum = network_config.get(
-            f"{prefix}-arguments-minimum", DEFAULT_COST_COEFF
-        )
+        self.minimum = _get(network_config, f"{prefix}-arguments-minimum", self.minimum)
 
 
 @dataclasses.dataclass
 class MultipliedSizes(Derived):
-    def cost(self, *memories: int, values=()) -> int:
-        return self.model.cost(math.prod(memories))
+    """``ModelTwoArgumentsMultipliedSizes`` (CostingFun/Core.hs:644-650): ``size1 * size2``."""
+
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        x = sum_cost_stream(sizes[0]())
+        y = sum_cost_stream(sizes[1]())
+        return self.model.stream(_size(_m(x, y)))
 
 
 @dataclasses.dataclass
 class MinSize(Derived):
-    def cost(self, *memories: int, values=()) -> int:
-        return self.model.cost(min(memories))
+    """``ModelTwoArgumentsMinSize`` (CostingFun/Core.hs:650-654): over ``minCostStream costs1 costs2``."""
+
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        return self.model.stream(lambda: min_cost_stream(sizes[0](), sizes[1]()))
 
 
 @dataclasses.dataclass
 class MaxSize(Derived):
-    def cost(self, *memories: int, values=()) -> int:
-        return self.model.cost(max(memories))
+    """``ModelTwoArgumentsMaxSize`` (CostingFun/Core.hs:654-660): ``max size1 size2``."""
+
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        x = sum_cost_stream(sizes[0]())
+        y = sum_cost_stream(sizes[1]())
+        return self.model.stream(_size(max(x, y)))
 
 
 @dataclasses.dataclass
 class LinearOnDiagonal(CostingFun):
+    """``ModelTwoArgumentsLinearOnDiagonal`` (``ModelConstantOrLinear``, CostingFun/Core.hs:676-686).
+
+    On the diagonal (``size1 == size2``) ``scaleLinearly`` of ``size1``,
+    otherwise the constant.
+    """
+
     model_on_diagonal: LinearCost
     model_off_diagonal: ConstantCost = dataclasses.field(
         default_factory=lambda: ConstantCost(0)
     )
 
-    def cost(self, *memories: int, values=()) -> int:
-        x, y = memories[0], memories[1]
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        x = sum_cost_stream(sizes[0]())
+        y = sum_cost_stream(sizes[1]())
         if x == y:
-            return self.model_on_diagonal.cost(x)
-        return self.model_off_diagonal.cost(x, y)
+            return self.model_on_diagonal.stream(_size(x))
+        return [self.model_off_diagonal.constant]
 
     @classmethod
     def from_arguments(cls, arguments: Union[Dict[str, Any]]):
@@ -252,8 +410,10 @@ class LinearOnDiagonal(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.model_off_diagonal.constant = network_config.get(
-            f"{prefix}-arguments-constant", DEFAULT_COST_COEFF
+        self.model_off_diagonal.constant = _get(
+            network_config,
+            f"{prefix}-arguments-constant",
+            self.model_off_diagonal.constant,
         )
         self.model_on_diagonal.update_from_network_config(network_config, prefix)
 
@@ -270,12 +430,17 @@ def _nested_model_prefix(
     ``divideInteger-cpu-arguments-model-arguments-c00`` (V3/ParamName.hs:68).
     Older network configuration files shipped with uplc name the quadratic inner
     model of ``divideInteger`` and friends without the ``-arguments-model``
-    infix (``divideInteger-cpu-arguments-c00``); those still load.
+    infix (``divideInteger-cpu-arguments-c00``); those still load. The legacy
+    names are used only when the configuration has one and no Haskell-named
+    inner parameter: otherwise (including an empty configuration, as
+    :func:`extract_cost_model_params` passes) the Haskell names are read.
     """
     haskell_prefix = f"{prefix}-arguments-model"
     if any(k.startswith(haskell_prefix + "-") for k in network_config):
         return haskell_prefix
-    if isinstance(model, QuadraticInXAndY):
+    if isinstance(model, QuadraticInXAndY) and any(
+        k.startswith(prefix + "-arguments-c") for k in network_config
+    ):
         return prefix
     return haskell_prefix
 
@@ -284,7 +449,8 @@ def _nested_model_prefix(
 class ConstAboveDiagonal(CostingFun):
     """``ModelTwoArgumentsConstAboveDiagonal`` (CostingFun/Core.hs:706-715).
 
-    Above the diagonal (``x < y``) the constant, otherwise the inner model.
+    Above the diagonal (``size1 < size2``) the constant, otherwise the inner
+    two-argument model on ``CostLast size1`` and ``CostLast size2``.
     """
 
     model_below_equal_diagonal: CostingFun
@@ -292,11 +458,12 @@ class ConstAboveDiagonal(CostingFun):
         default_factory=lambda: ConstantCost(0)
     )
 
-    def cost(self, *memories: int, values=()) -> int:
-        x, y = memories[0], memories[1]
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        x = sum_cost_stream(sizes[0]())
+        y = sum_cost_stream(sizes[1]())
         if x < y:
-            return self.model_above_diagonal.cost(x, y)
-        return self.model_below_equal_diagonal.cost(x, y)
+            return [self.model_above_diagonal.constant]
+        return self.model_below_equal_diagonal.stream(_size(x), _size(y))
 
     @classmethod
     def from_arguments(cls, arguments: Union[Dict[str, Any]]):
@@ -307,8 +474,10 @@ class ConstAboveDiagonal(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.model_above_diagonal.constant = network_config.get(
-            f"{prefix}-arguments-constant", DEFAULT_COST_COEFF
+        self.model_above_diagonal.constant = _get(
+            network_config,
+            f"{prefix}-arguments-constant",
+            self.model_above_diagonal.constant,
         )
         self.model_below_equal_diagonal.update_from_network_config(
             network_config,
@@ -322,7 +491,8 @@ class ConstAboveDiagonal(CostingFun):
 class ConstBelowDiagonal(CostingFun):
     """``ModelTwoArgumentsConstBelowDiagonal`` (CostingFun/Core.hs:696-705).
 
-    Below the diagonal (``x > y``) the constant, otherwise the inner model.
+    Below the diagonal (``size1 > size2``) the constant, otherwise the inner
+    two-argument model on ``CostLast size1`` and ``CostLast size2``.
     """
 
     model_above_equal_diagonal: CostingFun
@@ -330,11 +500,12 @@ class ConstBelowDiagonal(CostingFun):
         default_factory=lambda: ConstantCost(0)
     )
 
-    def cost(self, *memories: int, values=()) -> int:
-        x, y = memories[0], memories[1]
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        x = sum_cost_stream(sizes[0]())
+        y = sum_cost_stream(sizes[1]())
         if x > y:
-            return self.model_below_diagonal.cost(x, y)
-        return self.model_above_equal_diagonal.cost(x, y)
+            return [self.model_below_diagonal.constant]
+        return self.model_above_equal_diagonal.stream(_size(x), _size(y))
 
     @classmethod
     def from_arguments(cls, arguments: Union[Dict[str, Any]]):
@@ -345,8 +516,10 @@ class ConstBelowDiagonal(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.model_below_diagonal.constant = network_config.get(
-            f"{prefix}-arguments-constant", DEFAULT_COST_COEFF
+        self.model_below_diagonal.constant = _get(
+            network_config,
+            f"{prefix}-arguments-constant",
+            self.model_below_diagonal.constant,
         )
         self.model_above_equal_diagonal.update_from_network_config(
             network_config,
@@ -360,17 +533,18 @@ class ConstBelowDiagonal(CostingFun):
 class AboveAndBelowDiagonal(CostingFun):
     """``ModelTwoArgumentsAboveAndBelowDiagonal`` (CostingFun/Core.hs:716-722).
 
-    The inner model applied to ``(max x y, min x y)`` on both sides of the
-    diagonal; the constant is carried (it is a cost-model parameter) but unused.
-    Used by ``divideInteger`` and ``modInteger`` from cost model D on.
+    The inner model applied to ``(max size1 size2, min size1 size2)``; the
+    constant is carried (it is a cost-model parameter) but unused. Used by
+    ``divideInteger`` and ``modInteger`` from cost model D on.
     """
 
     model: CostingFun
     constant: ConstantCost = dataclasses.field(default_factory=lambda: ConstantCost(0))
 
-    def cost(self, *memories: int, values=()) -> int:
-        x, y = memories[0], memories[1]
-        return self.model.cost(max(x, y), min(x, y))
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        x = sum_cost_stream(sizes[0]())
+        y = sum_cost_stream(sizes[1]())
+        return self.model.stream(_size(max(x, y)), _size(min(x, y)))
 
     @classmethod
     def from_arguments(cls, arguments: Union[Dict[str, Any]]):
@@ -381,8 +555,8 @@ class AboveAndBelowDiagonal(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.constant.constant = network_config.get(
-            f"{prefix}-arguments-constant", DEFAULT_COST_COEFF
+        self.constant.constant = _get(
+            network_config, f"{prefix}-arguments-constant", self.constant.constant
         )
         self.model.update_from_network_config(
             network_config, _nested_model_prefix(self.model, network_config, prefix)
@@ -393,7 +567,8 @@ class AboveAndBelowDiagonal(CostingFun):
 class ConstOffDiagonal(CostingFun):
     """``ModelTwoArgumentsConstOffDiagonal`` (CostingFun/Core.hs:686-695).
 
-    Off the diagonal the constant; on it, the one-argument inner model of ``x``.
+    Off the diagonal the constant; on it, the one-argument inner model of
+    ``CostLast size1``.
     """
 
     model_on_diagonal: CostingFun
@@ -401,11 +576,12 @@ class ConstOffDiagonal(CostingFun):
         default_factory=lambda: ConstantCost(0)
     )
 
-    def cost(self, *memories: int, values=()) -> int:
-        x, y = memories[0], memories[1]
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        x = sum_cost_stream(sizes[0]())
+        y = sum_cost_stream(sizes[1]())
         if x != y:
-            return self.model_off_diagonal.cost(x, y)
-        return self.model_on_diagonal.cost(x)
+            return [self.model_off_diagonal.constant]
+        return self.model_on_diagonal.stream(_size(x))
 
     @classmethod
     def from_arguments(cls, arguments: Union[Dict[str, Any]]):
@@ -416,8 +592,10 @@ class ConstOffDiagonal(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.model_off_diagonal.constant = network_config.get(
-            f"{prefix}-arguments-constant", DEFAULT_COST_COEFF
+        self.model_off_diagonal.constant = _get(
+            network_config,
+            f"{prefix}-arguments-constant",
+            self.model_off_diagonal.constant,
         )
         self.model_on_diagonal.update_from_network_config(
             network_config,
@@ -426,13 +604,18 @@ class ConstOffDiagonal(CostingFun):
 
 
 @dataclasses.dataclass
-class QuadraticInY(CostingFun):
+class _Quadratic(CostingFun):
+    """A ``OneVariableQuadraticFunction`` ``c0 + c1*x + c2*x^2`` over one size stream."""
+
     c0: int = 0
     c1: int = 0
     c2: int = 0
 
-    def cost(self, *memories: int, values=()) -> int:
-        return self.c0 + self.c1 * memories[1] + self.c2 * memories[1] ** 2
+    #: Which argument the polynomial is in.
+    _ARG = 0
+
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        return scale_quadratically(self.c0, self.c1, self.c2, sizes[self._ARG]())
 
     @classmethod
     def from_arguments(cls, arguments: Dict[str, int]):
@@ -441,34 +624,36 @@ class QuadraticInY(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.c0 = network_config.get(f"{prefix}-arguments-c0", DEFAULT_COST_COEFF)
-        self.c1 = network_config.get(f"{prefix}-arguments-c1", DEFAULT_COST_COEFF)
-        self.c2 = network_config.get(f"{prefix}-arguments-c2", DEFAULT_COST_COEFF)
+        self.c0 = _get(network_config, f"{prefix}-arguments-c0", self.c0)
+        self.c1 = _get(network_config, f"{prefix}-arguments-c1", self.c1)
+        self.c2 = _get(network_config, f"{prefix}-arguments-c2", self.c2)
 
 
 @dataclasses.dataclass
-class QuadraticInZ(CostingFun):
-    c0: int = 0
-    c1: int = 0
-    c2: int = 0
+class QuadraticInX(_Quadratic):
+    """``ModelOneArgumentQuadraticInX`` (CostingFun/Core.hs:357-358)."""
 
-    def cost(self, *memories: int, values=()) -> int:
-        return self.c0 + self.c1 * memories[2] + self.c2 * memories[2] ** 2
-
-    @classmethod
-    def from_arguments(cls, arguments: Dict[str, int]):
-        return cls(**arguments)
-
-    def update_from_network_config(
-        self, network_config: Dict[str, int], prefix: str = ""
-    ):
-        self.c0 = network_config.get(f"{prefix}-arguments-c0", DEFAULT_COST_COEFF)
-        self.c1 = network_config.get(f"{prefix}-arguments-c1", DEFAULT_COST_COEFF)
-        self.c2 = network_config.get(f"{prefix}-arguments-c2", DEFAULT_COST_COEFF)
+    _ARG = 0
 
 
 @dataclasses.dataclass
-class QuadraticInXAndY(CostingFun):
+class QuadraticInY(_Quadratic):
+    """``ModelTwoArgumentsQuadraticInY`` (CostingFun/Core.hs:723-725)."""
+
+    _ARG = 1
+
+
+@dataclasses.dataclass
+class QuadraticInZ(_Quadratic):
+    """``ModelThreeArgumentsQuadraticInZ`` (CostingFun/Core.hs:780-782)."""
+
+    _ARG = 2
+
+
+@dataclasses.dataclass
+class _TwoVariableQuadratic(CostingFun):
+    """A ``TwoVariableQuadraticFunction`` on the summed sizes of two arguments."""
+
     c00: int = 0
     c01: int = 0
     c02: int = 0
@@ -477,17 +662,26 @@ class QuadraticInXAndY(CostingFun):
     c20: int = 0
     minimum: int = 0
 
-    def cost(self, *memories: int, values=()) -> int:
-        x, y = memories[0], memories[1]
-        poly = (
-            self.c00
-            + self.c10 * x
-            + self.c01 * y
-            + +self.c20 * x * x
-            + self.c11 * x * y
-            + self.c02 * y * y
-        )
-        return max(poly, self.minimum)
+    #: Which two arguments the function is in.
+    _ARGS = (0, 1)
+
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        i, j = self._ARGS
+        x = sum_cost_stream(sizes[i]())
+        y = sum_cost_stream(sizes[j]())
+        return [
+            evaluate_two_variable_quadratic_function(
+                self.minimum,
+                self.c00,
+                self.c10,
+                self.c01,
+                self.c20,
+                self.c11,
+                self.c02,
+                x,
+                y,
+            )
+        ]
 
     @classmethod
     def from_arguments(cls, arguments: Dict[str, int]):
@@ -496,29 +690,45 @@ class QuadraticInXAndY(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.c00 = network_config.get(f"{prefix}-arguments-c00", DEFAULT_COST_COEFF)
-        self.c10 = network_config.get(f"{prefix}-arguments-c10", DEFAULT_COST_COEFF)
-        self.c01 = network_config.get(f"{prefix}-arguments-c01", DEFAULT_COST_COEFF)
-        self.c20 = network_config.get(f"{prefix}-arguments-c20", DEFAULT_COST_COEFF)
-        self.c11 = network_config.get(f"{prefix}-arguments-c11", DEFAULT_COST_COEFF)
-        self.c02 = network_config.get(f"{prefix}-arguments-c02", DEFAULT_COST_COEFF)
-        self.minimum = network_config.get(
-            f"{prefix}-arguments-minimum", DEFAULT_COST_COEFF
-        )
+        for name in ("c00", "c10", "c01", "c20", "c11", "c02", "minimum"):
+            setattr(
+                self,
+                name,
+                _get(network_config, f"{prefix}-arguments-{name}", getattr(self, name)),
+            )
+
+
+@dataclasses.dataclass
+class QuadraticInXAndY(_TwoVariableQuadratic):
+    """``ModelTwoArgumentsQuadraticInXAndY`` (CostingFun/Core.hs:726-731)."""
+
+    _ARGS = (0, 1)
+
+
+@dataclasses.dataclass
+class QuadraticInYAndZ(_TwoVariableQuadratic):
+    """``ModelThreeArgumentsQuadraticInYAndZ`` (CostingFun/Core.hs:809-814)."""
+
+    _ARGS = (1, 2)
 
 
 @dataclasses.dataclass
 class LiteralInYOrLinearInZ(CostingFun):
-    """``ModelThreeArgumentsLiteralInYOrLinearInZ`` (CostingFun/Core.hs:792-798)."""
+    """``ModelThreeArgumentsLiteralInYOrLinearInZ`` (CostingFun/Core.hs:783-798).
+
+    ``integerToByteString``: if the second size (the requested width, measured
+    as ``NumBytesCostedAsNumWords``) is 0, ``scaleLinearly`` over the third size
+    stream; otherwise the second size stream itself.
+    """
 
     intercept: int = 0
     slope: int = 0
 
-    def cost(self, *memories: int, values=()) -> int:
-        y = values[1].literal_cost()
-        if y == 0:
-            return self.intercept + self.slope * memories[2]
-        return y
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        costs2 = sizes[1]()
+        if sum_cost_stream(costs2) == 0:
+            return scale_linearly(self.intercept, self.slope, sizes[2]())
+        return costs2
 
     @classmethod
     def from_arguments(cls, arguments: Dict[str, int]):
@@ -527,77 +737,27 @@ class LiteralInYOrLinearInZ(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.intercept = network_config.get(
-            f"{prefix}-arguments-intercept", DEFAULT_COST_COEFF
+        self.intercept = _get(
+            network_config, f"{prefix}-arguments-intercept", self.intercept
         )
-        self.slope = network_config.get(f"{prefix}-arguments-slope", DEFAULT_COST_COEFF)
+        self.slope = _get(network_config, f"{prefix}-arguments-slope", self.slope)
 
 
 @dataclasses.dataclass
-class LinearInYAndZ(CostingFun):
-    intercept: int = 0
-    slope1: int = 0
-    slope2: int = 0
-
-    def cost(self, *memories: int, values=()) -> int:
-        return self.intercept + self.slope1 * memories[1] + self.slope2 * memories[2]
-
-    @classmethod
-    def from_arguments(cls, arguments: Dict[str, int]):
-        return cls(**arguments)
-
-    def update_from_network_config(
-        self, network_config: Dict[str, int], prefix: str = ""
-    ):
-        self.intercept = network_config.get(
-            f"{prefix}-arguments-intercept", DEFAULT_COST_COEFF
-        )
-        self.slope1 = network_config.get(
-            f"{prefix}-arguments-slope1", DEFAULT_COST_COEFF
-        )
-        self.slope2 = network_config.get(
-            f"{prefix}-arguments-slope2", DEFAULT_COST_COEFF
-        )
-
-
-def _params(network_config: Dict[str, int], prefix: str, *names: str) -> List[int]:
-    return [
-        network_config.get(f"{prefix}-arguments-{n}", DEFAULT_COST_COEFF) for n in names
-    ]
-
-
-@dataclasses.dataclass
-class QuadraticInX(CostingFun):
-    """``ModelOneArgumentQuadraticInX``: ``c0 + c1*x + c2*x^2`` (CostingFun/Core.hs:332-345, 357-358)."""
-
-    c0: int = 0
-    c1: int = 0
-    c2: int = 0
-
-    def cost(self, *memories: int, values=()) -> int:
-        x = memories[0]
-        return self.c0 + self.c1 * x + self.c2 * x * x
-
-    @classmethod
-    def from_arguments(cls, arguments: Dict[str, int]):
-        return cls(**arguments)
-
-    def update_from_network_config(
-        self, network_config: Dict[str, int], prefix: str = ""
-    ):
-        self.c0, self.c1, self.c2 = _params(network_config, prefix, "c0", "c1", "c2")
-
-
-@dataclasses.dataclass
-class LinearInXAndY(CostingFun):
-    """``ModelTwoArgumentsLinearInXAndY``: ``intercept + slope1*x + slope2*y`` (CostingFun/Core.hs:672-675)."""
+class _TwoVariableLinear(CostingFun):
+    """A ``TwoVariableLinearFunction``: ``scaleLinearlyTwoVariables`` over two size streams."""
 
     intercept: int = 0
     slope1: int = 0
     slope2: int = 0
 
-    def cost(self, *memories: int, values=()) -> int:
-        return self.intercept + self.slope1 * memories[0] + self.slope2 * memories[1]
+    _ARGS = (0, 1)
+
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        i, j = self._ARGS
+        return scale_linearly_two_variables(
+            self.intercept, self.slope1, sizes[i](), self.slope2, sizes[j]()
+        )
 
     @classmethod
     def from_arguments(cls, arguments: Dict[str, int]):
@@ -606,14 +766,31 @@ class LinearInXAndY(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.intercept, self.slope1, self.slope2 = _params(
-            network_config, prefix, "intercept", "slope1", "slope2"
-        )
+        for name in ("intercept", "slope1", "slope2"):
+            setattr(
+                self,
+                name,
+                _get(network_config, f"{prefix}-arguments-{name}", getattr(self, name)),
+            )
+
+
+@dataclasses.dataclass
+class LinearInXAndY(_TwoVariableLinear):
+    """``ModelTwoArgumentsLinearInXAndY`` (CostingFun/Core.hs:672-675)."""
+
+    _ARGS = (0, 1)
+
+
+@dataclasses.dataclass
+class LinearInYAndZ(_TwoVariableLinear):
+    """``ModelThreeArgumentsLinearInYAndZ`` (CostingFun/Core.hs:805-808)."""
+
+    _ARGS = (1, 2)
 
 
 @dataclasses.dataclass
 class LinearInY2(CostingFun):
-    """``ModelTwoArgumentsLinearInY2``: ``intercept + slope*y`` (CostingFun/Core.hs:668-671).
+    """``ModelTwoArgumentsLinearInY2`` (CostingFun/Core.hs:668-671): ``scaleLinearly`` over the second size.
 
     Its parameters are a ``ModelSubtractedSizes`` record, so it also carries a
     ``minimum``, which the cost ignores.
@@ -623,8 +800,8 @@ class LinearInY2(CostingFun):
     slope: int = 0
     minimum: int = 0
 
-    def cost(self, *memories: int, values=()) -> int:
-        return self.intercept + self.slope * memories[1]
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        return scale_linearly(self.intercept, self.slope, sizes[1]())
 
     @classmethod
     def from_arguments(cls, arguments: Dict[str, int]):
@@ -633,16 +810,20 @@ class LinearInY2(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.intercept, self.slope, self.minimum = _params(
-            network_config, prefix, "intercept", "slope", "minimum"
-        )
+        for name in ("intercept", "slope", "minimum"):
+            setattr(
+                self,
+                name,
+                _get(network_config, f"{prefix}-arguments-{name}", getattr(self, name)),
+            )
 
 
 @dataclasses.dataclass
 class WithInteractionInXAndY(CostingFun):
-    """``ModelTwoArgumentsWithInteractionInXAndY``: ``c00 + c10*x + c01*y + c11*x*y``.
+    """``ModelTwoArgumentsWithInteractionInXAndY`` (CostingFun/Core.hs:732-736).
 
-    ``evaluateTwoVariableWithInteractionFunction`` (CostingFun/Core.hs:536-552, 732-736).
+    ``evaluateTwoVariableWithInteractionFunction`` (CostingFun/Core.hs:536-552):
+    ``c10*x + c01*y + c11*(x*y) + c00``, saturating at every step.
     """
 
     c00: int = 0
@@ -650,9 +831,15 @@ class WithInteractionInXAndY(CostingFun):
     c01: int = 0
     c11: int = 0
 
-    def cost(self, *memories: int, values=()) -> int:
-        x, y = memories[0], memories[1]
-        return self.c10 * x + self.c01 * y + self.c11 * (x * y) + self.c00
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        x = sum_cost_stream(sizes[0]())
+        y = sum_cost_stream(sizes[1]())
+        return [
+            _p(
+                _p(_p(_m(self.c10, x), _m(self.c01, y)), _m(self.c11, _m(x, y))),
+                self.c00,
+            )
+        ]
 
     @classmethod
     def from_arguments(cls, arguments: Dict[str, int]):
@@ -661,81 +848,38 @@ class WithInteractionInXAndY(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.c00, self.c10, self.c01, self.c11 = _params(
-            network_config, prefix, "c00", "c10", "c01", "c11"
-        )
-
-
-@dataclasses.dataclass
-class QuadraticInYAndZ(CostingFun):
-    """``ModelThreeArgumentsQuadraticInYAndZ``: the two-variable quadratic on ``(y, z)``.
-
-    ``evaluateTwoVariableQuadraticFunction`` (CostingFun/Core.hs:424-438, 809-814).
-    """
-
-    c00: int = 0
-    c10: int = 0
-    c01: int = 0
-    c20: int = 0
-    c11: int = 0
-    c02: int = 0
-    minimum: int = 0
-
-    def cost(self, *memories: int, values=()) -> int:
-        y, z = memories[1], memories[2]
-        poly = (
-            self.c00
-            + self.c10 * y
-            + self.c01 * z
-            + self.c20 * y * y
-            + self.c11 * y * z
-            + self.c02 * z * z
-        )
-        return max(self.minimum, poly)
-
-    @classmethod
-    def from_arguments(cls, arguments: Dict[str, int]):
-        return cls(**arguments)
-
-    def update_from_network_config(
-        self, network_config: Dict[str, int], prefix: str = ""
-    ):
-        (
-            self.c00,
-            self.c10,
-            self.c01,
-            self.c20,
-            self.c11,
-            self.c02,
-            self.minimum,
-        ) = _params(
-            network_config, prefix, "c00", "c10", "c01", "c20", "c11", "c02", "minimum"
-        )
+        for name in ("c00", "c10", "c01", "c11"):
+            setattr(
+                self,
+                name,
+                _get(network_config, f"{prefix}-arguments-{name}", getattr(self, name)),
+            )
 
 
 @dataclasses.dataclass
 class ExpModCost(CostingFun):
-    """``ModelThreeArgumentsExpModCost`` for ``expModInteger a e m``.
+    """``ModelThreeArgumentsExpModCost`` for ``expModInteger a e m`` (CostingFun/Core.hs:815-820).
 
-    ``evaluateExpModCostingFunction`` (CostingFun/Core.hs:460-480, 815-820):
-    ``cost0 = c00 + c11*e*m + c12*e*m^2`` over the sizes of ``e`` and ``m``,
-    plus 50% (``cost0 `dividedBy` 2``) when ``a`` is larger than ``m``.
+    ``evaluateExpModCostingFunction`` (CostingFun/Core.hs:460-480):
+    ``cost0 = c00 + c11*e*m + c12*e*m*m`` over the sizes of ``e`` and ``m``,
+    plus ``cost0 `dividedBy` 2`` when ``a`` is larger than ``m``.
     """
 
     coefficient00: int = 0
     coefficient11: int = 0
     coefficient12: int = 0
 
-    def cost(self, *memories: int, values=()) -> int:
-        aa, ee, mm = memories[0], memories[1], memories[2]
-        cost0 = (
-            self.coefficient00
-            + self.coefficient11 * ee * mm
-            + self.coefficient12 * ee * mm * mm
+    def stream(self, *sizes: SizeThunk) -> CostStream:
+        aa = sum_cost_stream(sizes[0]())
+        ee = sum_cost_stream(sizes[1]())
+        mm = sum_cost_stream(sizes[2]())
+        cost0 = _p(
+            _p(self.coefficient00, _m(_m(self.coefficient11, ee), mm)),
+            _m(_m(_m(self.coefficient12, ee), mm), mm),
         )
         if aa <= mm:
-            return cost0
-        return cost0 + cost0 // 2
+            return [cost0]
+        return [_p(cost0, divided_by(cost0, 2))]
 
     @classmethod
     def from_arguments(cls, arguments: Dict[str, int]):
@@ -744,17 +888,12 @@ class ExpModCost(CostingFun):
     def update_from_network_config(
         self, network_config: Dict[str, int], prefix: str = ""
     ):
-        self.coefficient00, self.coefficient11, self.coefficient12 = _params(
-            network_config, prefix, "coefficient00", "coefficient11", "coefficient12"
-        )
-
-
-@dataclasses.dataclass
-class LinearInU(Derived):
-    """``ModelFourArgumentsLinearInU``: linear in the fourth argument (CostingFun/Core.hs:864-867)."""
-
-    def cost(self, *memories: int, values=()) -> int:
-        return self.model.cost(memories[3])
+        for name in ("coefficient00", "coefficient11", "coefficient12"):
+            setattr(
+                self,
+                name,
+                _get(network_config, f"{prefix}-arguments-{name}", getattr(self, name)),
+            )
 
 
 # we automatically parse the model of each builtin from
@@ -798,7 +937,6 @@ COSTING_FUN_DICT = {
         MultipliedSizes,
         MinSize,
         MaxSize,
-        LiteralInX,
         LinearInX,
         LinearInY,
         LinearInZ,
@@ -992,8 +1130,8 @@ def updated_cek_machine_cost_model_from_network_config(
     ):
         for cek_op, cost_model in cost_fun_dicts.items():
             cek_op_name = f"cek{cek_op.name}Cost"
-            cost_model.constant = network_config.get(
-                f"{cek_op_name}-exBudget{mode}", DEFAULT_COST_COEFF
+            cost_model.constant = _get(
+                network_config, f"{cek_op_name}-exBudget{mode}", cost_model.constant
             )
     return cek_machine_cost_model
 
@@ -1113,6 +1251,10 @@ def default_cek_machine_cost_model_for_testing() -> CekMachineCostModel:
     return cek_machine_cost_model_variant_e()
 
 
+class CostModelApplyError(ValueError):
+    """``CostModelApplyError`` (CostModelInterface.hs:244-253): applying parameters failed."""
+
+
 def _flatten_cost_model_json(obj, prefix: str, out: Dict[str, int]) -> None:
     """``flattenObject`` with ``-`` separators, keeping the numeric leaves.
 
@@ -1136,6 +1278,47 @@ def _default_cost_model_params_named(name: str) -> Dict[str, int]:
     return out
 
 
+class _ParamReader(dict):
+    """An empty parameter mapping that records each parameter read from it.
+
+    Every ``update_from_network_config`` reads its parameters by name through
+    :func:`_get`, which falls back to the model's own value. Applying this
+    mapping therefore changes nothing and records the name and current value of
+    every parameter the apply path knows, which is the model re-serialised in
+    the parameter names :func:`cost_models_for_variant` applies.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.read: Dict[str, int] = {}
+
+    def get(self, key, default=None):
+        if key in self.read:
+            raise CostModelApplyError(f"parameter {key} is read twice")
+        self.read[key] = default
+        return default
+
+
+def extract_cost_model_params(
+    cek_machine_cost_model: CekMachineCostModel,
+    builtin_cost_model: BuiltinCostModel,
+) -> Dict[str, int]:
+    """The flattened parameters of parsed cost models.
+
+    Haskell: ``extractCostModelParams`` (``flattenObject`` of ``toJSON``,
+    PlutusCore/Evaluation/Machine/CostModelInterface.hs:334-338) on a
+    ``CostModel`` (machine costs and builtin costs), which is what
+    ``uplc dump-cost-model -S <variant>`` prints (``runDumpModel``,
+    plutus-ledger-api/executables/src/PlutusCore/Executable/Common.hs:531-534).
+    The names come from the same code that applies parameters, so a match with
+    Haskell's dump shows both the parsed values and the names they are applied by.
+    """
+    reader = _ParamReader()
+    updated_cek_machine_cost_model_from_network_config(cek_machine_cost_model, reader)
+    updated_builtin_cost_model_from_network_config(builtin_cost_model, reader)
+    return dict(reader.read)
+
+
 def default_cost_model_params_for_variant(semvar) -> Dict[str, int]:
     """``defaultCostModelParamsForVariant`` (ExBudgetingDefaults.hs:178-186).
 
@@ -1156,12 +1339,18 @@ def cost_models_for_variant(
     ``cekCostModelForVariant semvar`` (``mkMachineVariantParametersFor``,
     PlutusCore/Evaluation/Machine/MachineParameters/Default.hs:66-78):
     each given parameter replaces the default of the same name; parameters that
-    are not given keep the variant's default. ``params`` uses the flattened names
+    are not given keep the variant's default (``Map.preserveMissing``), and a
+    parameter the model does not have raises :class:`CostModelApplyError`
+    (``CMUnknownParamError``, ``failMissing``). ``params`` uses the flattened names
     of :func:`default_cost_model_params_for_variant`, as
     :func:`uplc.ledger_api.param_name.to_cost_model_params` produces them.
     """
     merged = default_cost_model_params_for_variant(semvar)
     if params:
+        for name in params:
+            if name not in merged:
+                # failMissing: a given parameter the model does not have.
+                raise CostModelApplyError(f"CMUnknownParamError {name}")
         merged.update(params)
     return (
         updated_cek_machine_cost_model_from_network_config(

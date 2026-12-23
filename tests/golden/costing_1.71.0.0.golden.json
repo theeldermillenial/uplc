@@ -1,0 +1,1612 @@
+{
+ "addinteger_cpu_short": {
+  "budget": [
+   181307,
+   602
+  ],
+  "mode": "restricting",
+  "program_sha256": "d524dbc79efe99fae990cc7c3a69e0a86314c40666659f63bc9f64ba8c5e5062",
+  "variants": {
+   "G": {
+    "cpu": -1,
+    "mem": 0,
+    "rc": 1
+   }
+  }
+ },
+ "addinteger_exact": {
+  "budget": [
+   181308,
+   602
+  ],
+  "mode": "restricting",
+  "program_sha256": "d524dbc79efe99fae990cc7c3a69e0a86314c40666659f63bc9f64ba8c5e5062",
+  "variants": {
+   "G": {
+    "cpu": 0,
+    "mem": 0,
+    "rc": 0,
+    "result": "(con integer 3)"
+   }
+  }
+ },
+ "addinteger_mem_short": {
+  "budget": [
+   181308,
+   601
+  ],
+  "mode": "restricting",
+  "program_sha256": "d524dbc79efe99fae990cc7c3a69e0a86314c40666659f63bc9f64ba8c5e5062",
+  "variants": {
+   "G": {
+    "cpu": 0,
+    "mem": -1,
+    "rc": 1
+   }
+  }
+ },
+ "appendstring_100": {
+  "mode": "counting",
+  "program_sha256": "b0bfb24c43a85a9ac2797f9181ee671905af2ca13d78b16d5fbad291c38cd544",
+  "variants": {
+   "A": {
+    "cpu": 3331641,
+    "mem": 737,
+    "rc": 0,
+    "result": "(con string \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\")"
+   },
+   "C": {
+    "cpu": 8055381,
+    "mem": 737,
+    "rc": 0,
+    "result": "(con string \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\")"
+   },
+   "D": {
+    "cpu": 3258821,
+    "mem": 657,
+    "rc": 0,
+    "result": "(con string \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\")"
+   },
+   "G": {
+    "cpu": 3258821,
+    "mem": 657,
+    "rc": 0,
+    "result": "(con string \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\")"
+   }
+  }
+ },
+ "appendstring_101": {
+  "mode": "counting",
+  "program_sha256": "717960183cf5769889169bb0259e16ecd8f6dc1e7a9e2fd1fa6d2a3e2e618e32",
+  "variants": {
+   "A": {
+    "cpu": 3355818,
+    "mem": 738,
+    "rc": 0,
+    "result": "(con string \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\")"
+   },
+   "C": {
+    "cpu": 8115338,
+    "mem": 738,
+    "rc": 0,
+    "result": "(con string \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\")"
+   },
+   "D": {
+    "cpu": 3258821,
+    "mem": 657,
+    "rc": 0,
+    "result": "(con string \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\")"
+   },
+   "G": {
+    "cpu": 3258821,
+    "mem": 657,
+    "rc": 0,
+    "result": "(con string \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\")"
+   }
+  }
+ },
+ "appendstring_250": {
+  "mode": "counting",
+  "program_sha256": "488979bd45658d12720ace60ca20162a5da82a3e0ae10a835bc922d54265de7d",
+  "variants": {
+   "A": {
+    "cpu": 8167041,
+    "mem": 937,
+    "rc": 0,
+    "result": "(con string \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\")"
+   },
+   "C": {
+    "cpu": 20046781,
+    "mem": 937,
+    "rc": 0,
+    "result": "(con string \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\")"
+   },
+   "D": {
+    "cpu": 8115338,
+    "mem": 738,
+    "rc": 0,
+    "result": "(con string \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\")"
+   },
+   "G": {
+    "cpu": 8115338,
+    "mem": 738,
+    "rc": 0,
+    "result": "(con string \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\")"
+   }
+  }
+ },
+ "builtin_failure_counting": {
+  "mode": "counting",
+  "program_sha256": "fe5169d8eacf14ee14c7c4ba239a2d446ad64cb172e05827309aed053409360c",
+  "variants": {
+   "G": {
+    "cpu": 132441,
+    "mem": 101,
+    "rc": 1
+   }
+  }
+ },
+ "builtin_failure_restricting": {
+  "budget": [
+   10000000000,
+   14000000
+  ],
+  "mode": "restricting",
+  "program_sha256": "fe5169d8eacf14ee14c7c4ba239a2d446ad64cb172e05827309aed053409360c",
+  "variants": {
+   "G": {
+    "cpu": 9999867559,
+    "mem": 13999899,
+    "rc": 1
+   }
+  }
+ },
+ "chooseunit_delay": {
+  "mode": "counting",
+  "program_sha256": "fccc38afdea93ca6524e9e0eb656334045bddf2e0a624fdf6533bdd9c055f33e",
+  "variants": {
+   "A": {
+    "cpu": 184517,
+    "mem": 704,
+    "rc": 0,
+    "result": "(delay (con integer 1))"
+   },
+   "G": {
+    "cpu": 157562,
+    "mem": 704,
+    "rc": 0,
+    "result": "(delay (con integer 1))"
+   }
+  }
+ },
+ "deep_identity_counting": {
+  "mode": "counting",
+  "program_sha256": "1975d234516c86248638cb0aea1551aa891b44d2888db2ed565b75de90a8479d",
+  "variants": {
+   "G": {
+    "cpu": 7216100,
+    "mem": 45200,
+    "rc": 0,
+    "result": "(con integer 1)"
+   }
+  }
+ },
+ "deep_identity_restricting_16100": {
+  "budget": [
+   16100,
+   14000000
+  ],
+  "mode": "restricting",
+  "program_sha256": "1975d234516c86248638cb0aea1551aa891b44d2888db2ed565b75de90a8479d",
+  "variants": {
+   "G": {
+    "cpu": -1584000,
+    "mem": 13989900,
+    "rc": 1
+   }
+  }
+ },
+ "deep_identity_restricting_3000000": {
+  "budget": [
+   3000000,
+   14000000
+  ],
+  "mode": "restricting",
+  "program_sha256": "1975d234516c86248638cb0aea1551aa891b44d2888db2ed565b75de90a8479d",
+  "variants": {
+   "G": {
+    "cpu": -200100,
+    "mem": 13979900,
+    "rc": 1
+   }
+  }
+ },
+ "deep_identity_restricting_3200000": {
+  "budget": [
+   3200000,
+   14000000
+  ],
+  "mode": "restricting",
+  "program_sha256": "1975d234516c86248638cb0aea1551aa891b44d2888db2ed565b75de90a8479d",
+  "variants": {
+   "G": {
+    "cpu": -100,
+    "mem": 13979900,
+    "rc": 1
+   }
+  }
+ },
+ "deep_identity_restricting_7000000": {
+  "budget": [
+   7000000,
+   14000000
+  ],
+  "mode": "restricting",
+  "program_sha256": "1975d234516c86248638cb0aea1551aa891b44d2888db2ed565b75de90a8479d",
+  "variants": {
+   "G": {
+    "cpu": -216100,
+    "mem": 13954800,
+    "rc": 1
+   }
+  }
+ },
+ "divideinteger_big_by_small": {
+  "mode": "counting",
+  "program_sha256": "b33f458f4d88e0c2abf6fd8e69b740ebcf686305f4313d8cdf9dcb3766b956f8",
+  "variants": {
+   "A": {
+    "cpu": 589460,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "B": {
+    "cpu": 320277,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "C": {
+    "cpu": 309485,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "D": {
+    "cpu": 320277,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "E": {
+    "cpu": 348941,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "G": {
+    "cpu": 348941,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   }
+  }
+ },
+ "divideinteger_small_by_big": {
+  "mode": "counting",
+  "program_sha256": "2baff29fae0bdc4cca345925900c371cf05cd58725ce898f0e75c12b424b3925",
+  "variants": {
+   "A": {
+    "cpu": 311600,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "B": {
+    "cpu": 165948,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "C": {
+    "cpu": 165948,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "D": {
+    "cpu": 320277,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "E": {
+    "cpu": 348941,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "G": {
+    "cpu": 348941,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 0)"
+   }
+  }
+ },
+ "droplist_sat_1e16": {
+  "mode": "counting",
+  "program_sha256": "87e1cd6e7b723155ed28d39eff2bb7644ac91d9c06b362cdf04df7aa6d721b9f",
+  "variants": {
+   "A": {
+    "cpu": 9223372036854775807,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list integer) [])"
+   },
+   "G": {
+    "cpu": 9223372036854775807,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list integer) [])"
+   }
+  }
+ },
+ "droplist_sat_2p64": {
+  "mode": "counting",
+  "program_sha256": "5ac1cc5b3273a9308792333395aa2847b19819db355cf4e365a3c0bf3252b816",
+  "variants": {
+   "A": {
+    "cpu": 9223372036854775807,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list integer) [])"
+   },
+   "G": {
+    "cpu": 9223372036854775807,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list integer) [])"
+   }
+  }
+ },
+ "droplist_sat_just_below_overflow": {
+  "mode": "counting",
+  "program_sha256": "2bb9774d1eb6f75f64a7e7fd58b8c3f9350db47a7eaf77cf05d0d631e34f0057",
+  "variants": {
+   "A": {
+    "cpu": 9221384000000254811,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list integer) [])"
+   },
+   "G": {
+    "cpu": 9221384000000212811,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list integer) [])"
+   }
+  }
+ },
+ "droplist_sat_ledger_budget": {
+  "budget": [
+   10000000000,
+   14000000
+  ],
+  "mode": "restricting",
+  "program_sha256": "87e1cd6e7b723155ed28d39eff2bb7644ac91d9c06b362cdf04df7aa6d721b9f",
+  "variants": {
+   "A": {
+    "cpu": -9223372026854775907,
+    "mem": 13999896,
+    "rc": 1
+   },
+   "G": {
+    "cpu": -9223372026854775907,
+    "mem": 13999896,
+    "rc": 1
+   }
+  }
+ },
+ "droplist_sat_maxbound": {
+  "mode": "counting",
+  "program_sha256": "718dbb492a6943f3288135c97cef0f1d5eb472493f769594fad991e87c376197",
+  "variants": {
+   "A": {
+    "cpu": 9223372036854775807,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list integer) [])"
+   },
+   "G": {
+    "cpu": 9223372036854775807,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list integer) [])"
+   }
+  }
+ },
+ "droplist_sat_maxbound_budget": {
+  "budget": [
+   9223372036854775807,
+   9223372036854775807
+  ],
+  "mode": "restricting",
+  "program_sha256": "87e1cd6e7b723155ed28d39eff2bb7644ac91d9c06b362cdf04df7aa6d721b9f",
+  "variants": {
+   "A": {
+    "cpu": -100,
+    "mem": 9223372036854775703,
+    "rc": 1
+   },
+   "G": {
+    "cpu": -100,
+    "mem": 9223372036854775703,
+    "rc": 1
+   }
+  }
+ },
+ "droplist_sat_maxbound_plus_1": {
+  "mode": "counting",
+  "program_sha256": "f1f3e75c7082519d4314a1b443ad79712c148a7a880b0858667b5248fa0a3a74",
+  "variants": {
+   "A": {
+    "cpu": 9223372036854775807,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list integer) [])"
+   },
+   "G": {
+    "cpu": 9223372036854775807,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list integer) [])"
+   }
+  }
+ },
+ "droplist_sat_neg_2p70": {
+  "mode": "counting",
+  "program_sha256": "0073fe680a86ab64b23e7062578ac72a91b9f8c0c00ec3df7415248500af0537",
+  "variants": {
+   "A": {
+    "cpu": 9223372036854775807,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list integer) [1,2,3])"
+   },
+   "G": {
+    "cpu": 9223372036854775807,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list integer) [1,2,3])"
+   }
+  }
+ },
+ "droplist_sat_then_more_work": {
+  "mode": "counting",
+  "program_sha256": "d0814b83c9e9bd26497f23bffbb4bdba8be20e82d90882864588d2a4ec67ddab",
+  "variants": {
+   "A": {
+    "cpu": 9223372036854775807,
+    "mem": 1723,
+    "rc": 0,
+    "result": "(con integer 1)"
+   },
+   "G": {
+    "cpu": 9223372036854775807,
+    "mem": 1723,
+    "rc": 0,
+    "result": "(con integer 1)"
+   }
+  }
+ },
+ "equalsdata_120_120": {
+  "mode": "counting",
+  "program_sha256": "c26058ce68c5719e7ce8b5cfd297b318133ab1493e150a336dc016a8ccdf0494",
+  "variants": {
+   "A": {
+    "cpu": 8777411,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 17454764,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool False)"
+   }
+  }
+ },
+ "equalsdata_300_50": {
+  "mode": "counting",
+  "program_sha256": "74e87ba75c8a76651e6abb2857d77b77ef02560198f72f0129299d7a5592ce96",
+  "variants": {
+   "A": {
+    "cpu": 5001611,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 9271064,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool False)"
+   }
+  }
+ },
+ "equalsdata_50_300": {
+  "mode": "counting",
+  "program_sha256": "ee05a887e307b4247daf2bce26d647a544f9559915e63baab6a7913a7be8af64",
+  "variants": {
+   "A": {
+    "cpu": 4372311,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 7907114,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool False)"
+   }
+  }
+ },
+ "equalsstring_100": {
+  "mode": "counting",
+  "program_sha256": "19eb4ed34f9dcd94ca28db43b2cbb341cd310398bd7f98c32a58dddd05091130",
+  "variants": {
+   "A": {
+    "cpu": 5415900,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool True)"
+   },
+   "C": {
+    "cpu": 6140500,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool True)"
+   },
+   "D": {
+    "cpu": 2323078,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool True)"
+   },
+   "G": {
+    "cpu": 2323078,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool True)"
+   }
+  }
+ },
+ "equalsstring_101": {
+  "mode": "counting",
+  "program_sha256": "2034169c749990d0824bfc7dbf8750859a3048ccdcd82963bde2d3b8a1c2f0e4",
+  "variants": {
+   "A": {
+    "cpu": 5468898,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool True)"
+   },
+   "C": {
+    "cpu": 6201094,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool True)"
+   },
+   "D": {
+    "cpu": 2323078,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool True)"
+   },
+   "G": {
+    "cpu": 2323078,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool True)"
+   }
+  }
+ },
+ "equalsstring_250": {
+  "mode": "counting",
+  "program_sha256": "da27a7f8a110976d4b19ed6db1a5df60e70f8987e2b5f5aac0ba2e3e7b1ab915",
+  "variants": {
+   "A": {
+    "cpu": 13365600,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool True)"
+   },
+   "C": {
+    "cpu": 15229600,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool True)"
+   },
+   "D": {
+    "cpu": 5716342,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool True)"
+   },
+   "G": {
+    "cpu": 5716342,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bool True)"
+   }
+  }
+ },
+ "error_after_steps_counting": {
+  "mode": "counting",
+  "program_sha256": "cabb2c6014d956c82c5ca2d18772a94845a13625d7e7b9e3fdfe2e3fc0fd8f6f",
+  "variants": {
+   "G": {
+    "cpu": 100,
+    "mem": 100,
+    "rc": 1
+   }
+  }
+ },
+ "error_after_steps_restricting": {
+  "budget": [
+   10000000000,
+   14000000
+  ],
+  "mode": "restricting",
+  "program_sha256": "cabb2c6014d956c82c5ca2d18772a94845a13625d7e7b9e3fdfe2e3fc0fd8f6f",
+  "variants": {
+   "G": {
+    "cpu": 9999999900,
+    "mem": 13999900,
+    "rc": 1
+   }
+  }
+ },
+ "expmod_no_penalty": {
+  "mode": "counting",
+  "program_sha256": "f5c982d1edf458981186b707c0c55775a26ece0d36fddc6f72b7e5cd78780713",
+  "variants": {
+   "A": {
+    "cpu": 1053094,
+    "mem": 801,
+    "rc": 0,
+    "result": "(con integer 6)"
+   },
+   "G": {
+    "cpu": 1004094,
+    "mem": 801,
+    "rc": 0,
+    "result": "(con integer 6)"
+   }
+  }
+ },
+ "expmod_penalty": {
+  "mode": "counting",
+  "program_sha256": "f4b65e93bcf2c20ae5369b05cc6dfea8a0893faa6185c648ff364ac78d98fd46",
+  "variants": {
+   "A": {
+    "cpu": 1499091,
+    "mem": 801,
+    "rc": 0,
+    "result": "(con integer 1)"
+   },
+   "G": {
+    "cpu": 1450091,
+    "mem": 801,
+    "rc": 0,
+    "result": "(con integer 1)"
+   }
+  }
+ },
+ "ifthenelse_constr": {
+  "mode": "counting",
+  "program_sha256": "e8888d4d3ac0fee059345dd881b8d2e6feb97bc217dc1cd6b7960a193ce98cb9",
+  "variants": {
+   "A": {
+    "cpu": 287656,
+    "mem": 1001,
+    "rc": 0,
+    "result": "(constr 0)"
+   },
+   "G": {
+    "cpu": 220149,
+    "mem": 1001,
+    "rc": 0,
+    "result": "(constr 0)"
+   }
+  }
+ },
+ "integertobytestring_width_0": {
+  "mode": "counting",
+  "program_sha256": "c32f4d5003403773866870638f28feca5217c49aecfc0716ada87090b5502f41",
+  "variants": {
+   "A": {
+    "cpu": 1570800,
+    "mem": 804,
+    "rc": 0,
+    "result": "(con bytestring #0000000000000000000000000000000000000000000000000001)"
+   },
+   "G": {
+    "cpu": 1521800,
+    "mem": 804,
+    "rc": 0,
+    "result": "(con bytestring #0000000000000000000000000000000000000000000000000001)"
+   }
+  }
+ },
+ "integertobytestring_width_3": {
+  "mode": "counting",
+  "program_sha256": "dca9577aca3fb57dbad9d6ff4fc4e20008329fbad6a4968519fa170127a76604",
+  "variants": {
+   "A": {
+    "cpu": 1483707,
+    "mem": 801,
+    "rc": 0,
+    "result": "(con bytestring #0000ff)"
+   },
+   "G": {
+    "cpu": 1434707,
+    "mem": 801,
+    "rc": 0,
+    "result": "(con bytestring #0000ff)"
+   }
+  }
+ },
+ "integertobytestring_width_neg": {
+  "mode": "counting",
+  "program_sha256": "8ad51bf11e9e0885df009f5c7721cd32f7b4516d22986862e01fc2aba045d031",
+  "variants": {
+   "A": {
+    "cpu": 1322707,
+    "mem": 103,
+    "rc": 1
+   },
+   "G": {
+    "cpu": 1322707,
+    "mem": 103,
+    "rc": 1
+   }
+  }
+ },
+ "integertobytestring_width_sat": {
+  "mode": "counting",
+  "program_sha256": "121e2e75d7c3fcb28cf62ee43142cbdefa8bffb9f1dd202aa6c0a3d7db7a64d5",
+  "variants": {
+   "A": {
+    "cpu": 1322707,
+    "mem": 9223372036854775807,
+    "rc": 1
+   },
+   "G": {
+    "cpu": 1322707,
+    "mem": 9223372036854775807,
+    "rc": 1
+   }
+  }
+ },
+ "listtoarray_0": {
+  "mode": "counting",
+  "program_sha256": "2edf97f2ee42793ea7e391e72b8606c21249ccc3c93a568a44a6b8f9ddce7254",
+  "variants": {
+   "A": {
+    "cpu": 393983,
+    "mem": 817,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "G": {
+    "cpu": 344983,
+    "mem": 817,
+    "rc": 0,
+    "result": "(con integer 0)"
+   }
+  }
+ },
+ "listtoarray_100": {
+  "mode": "counting",
+  "program_sha256": "bb766602199438214b2ab190a7f8a8ddfefd8dc460228e165ed3959f79b1530b",
+  "variants": {
+   "A": {
+    "cpu": 2877783,
+    "mem": 917,
+    "rc": 0,
+    "result": "(con integer 100)"
+   },
+   "G": {
+    "cpu": 2828783,
+    "mem": 917,
+    "rc": 0,
+    "result": "(con integer 100)"
+   }
+  }
+ },
+ "listtoarray_101": {
+  "mode": "counting",
+  "program_sha256": "37f23b96f138df3c3f5eaa16f1b95d46f57c55aabbd100205241f7b8ad159fc6",
+  "variants": {
+   "A": {
+    "cpu": 2902621,
+    "mem": 918,
+    "rc": 0,
+    "result": "(con integer 101)"
+   },
+   "G": {
+    "cpu": 2853621,
+    "mem": 918,
+    "rc": 0,
+    "result": "(con integer 101)"
+   }
+  }
+ },
+ "listtoarray_250": {
+  "mode": "counting",
+  "program_sha256": "6ceb5d18d30bf2999bab194c328d67cd1ccde253b5cfdc735936f064c7c34ec7",
+  "variants": {
+   "A": {
+    "cpu": 6603483,
+    "mem": 1067,
+    "rc": 0,
+    "result": "(con integer 250)"
+   },
+   "G": {
+    "cpu": 6554483,
+    "mem": 1067,
+    "rc": 0,
+    "result": "(con integer 250)"
+   }
+  }
+ },
+ "listtoarray_99": {
+  "mode": "counting",
+  "program_sha256": "e04c58a2a8a911f9203da80221f74d6011e53155224fe995361b13fed8a6fee4",
+  "variants": {
+   "A": {
+    "cpu": 2852945,
+    "mem": 916,
+    "rc": 0,
+    "result": "(con integer 99)"
+   },
+   "G": {
+    "cpu": 2803945,
+    "mem": 916,
+    "rc": 0,
+    "result": "(con integer 99)"
+   }
+  }
+ },
+ "modinteger_big_by_small": {
+  "mode": "counting",
+  "program_sha256": "47a5c665abd82616cae37afebf3412b82211d7ff7655b7a912fee97c089bec62",
+  "variants": {
+   "A": {
+    "cpu": 589460,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "B": {
+    "cpu": 320277,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "C": {
+    "cpu": 309485,
+    "mem": 606,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "D": {
+    "cpu": 320277,
+    "mem": 606,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "E": {
+    "cpu": 348941,
+    "mem": 606,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "G": {
+    "cpu": 348941,
+    "mem": 606,
+    "rc": 0,
+    "result": "(con integer 0)"
+   }
+  }
+ },
+ "modinteger_small_by_big": {
+  "mode": "counting",
+  "program_sha256": "e6c4392849dfeca7579cd61f4676976038629335bccf612f90f42705c479bfe4",
+  "variants": {
+   "A": {
+    "cpu": 311600,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "B": {
+    "cpu": 165948,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "C": {
+    "cpu": 165948,
+    "mem": 616,
+    "rc": 0,
+    "result": "(con integer 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "D": {
+    "cpu": 320277,
+    "mem": 616,
+    "rc": 0,
+    "result": "(con integer 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "E": {
+    "cpu": 348941,
+    "mem": 616,
+    "rc": 0,
+    "result": "(con integer 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "G": {
+    "cpu": 348941,
+    "mem": 616,
+    "rc": 0,
+    "result": "(con integer 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   }
+  }
+ },
+ "pair_array": {
+  "mode": "counting",
+  "program_sha256": "6fe391ac3836d92369a478b332b4161e64310768597fb0713666eba34aef5aaf",
+  "variants": {
+   "A": {
+    "cpu": 514624,
+    "mem": 1042,
+    "rc": 0,
+    "result": "(con (pair integer integer) (3, 4))"
+   },
+   "G": {
+    "cpu": 451624,
+    "mem": 1042,
+    "rc": 0,
+    "result": "(con (pair integer integer) (3, 4))"
+   }
+  }
+ },
+ "pair_array_length": {
+  "mode": "counting",
+  "program_sha256": "b1864fa815a97341c7601cae9fe65ed4fa1d22bacd2c6a9c5b7a583495b40a3f",
+  "variants": {
+   "A": {
+    "cpu": 468497,
+    "mem": 820,
+    "rc": 0,
+    "result": "(con integer 3)"
+   },
+   "G": {
+    "cpu": 419497,
+    "mem": 820,
+    "rc": 0,
+    "result": "(con integer 3)"
+   }
+  }
+ },
+ "pair_case": {
+  "mode": "counting",
+  "program_sha256": "551208330ea753842fad7d11d77dd6c16d8d54a8a757c79402c8a56a73c119f5",
+  "variants": {
+   "A": {
+    "cpu": 413577,
+    "mem": 1002,
+    "rc": 0,
+    "result": "(con integer 3)"
+   },
+   "G": {
+    "cpu": 245308,
+    "mem": 1002,
+    "rc": 0,
+    "result": "(con integer 3)"
+   }
+  }
+ },
+ "pair_chooselist": {
+  "mode": "counting",
+  "program_sha256": "2da6f560c597492cf4cda7dfa1503437af8c7338b4111a7161706bca5b872640",
+  "variants": {
+   "A": {
+    "cpu": 382454,
+    "mem": 1032,
+    "rc": 0,
+    "result": "(con integer 1)"
+   },
+   "G": {
+    "cpu": 277094,
+    "mem": 1032,
+    "rc": 0,
+    "result": "(con integer 1)"
+   }
+  }
+ },
+ "pair_droplist": {
+  "mode": "counting",
+  "program_sha256": "d4fa713aae2736628066ae09fbb212d10d7748325ee13d6524b00705dc6dae35",
+  "variants": {
+   "A": {
+    "cpu": 256768,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list (pair integer integer)) [(3, 4), (5, 6)])"
+   },
+   "G": {
+    "cpu": 214768,
+    "mem": 704,
+    "rc": 0,
+    "result": "(con (list (pair integer integer)) [(3, 4), (5, 6)])"
+   }
+  }
+ },
+ "pair_fst_snd": {
+  "mode": "counting",
+  "program_sha256": "874f55dfa4752234ced2e588d6045ea3acd8e945dac72bb9eea87ab0e9efe2dc",
+  "variants": {
+   "A": {
+    "cpu": 373467,
+    "mem": 1064,
+    "rc": 0,
+    "result": "(con bool True)"
+   },
+   "G": {
+    "cpu": 427987,
+    "mem": 1064,
+    "rc": 0,
+    "result": "(con bool True)"
+   }
+  }
+ },
+ "pair_ifthenelse": {
+  "mode": "counting",
+  "program_sha256": "48f3aea906eb38e912820795c9e306827b9caa9b3e38b8f24d4a014869a25438",
+  "variants": {
+   "A": {
+    "cpu": 264656,
+    "mem": 901,
+    "rc": 0,
+    "result": "(con (pair integer (pair bool string)) (1, (True, \"x\")))"
+   },
+   "G": {
+    "cpu": 204149,
+    "mem": 901,
+    "rc": 0,
+    "result": "(con (pair integer (pair bool string)) (1, (True, \"x\")))"
+   }
+  }
+ },
+ "pair_list_ops": {
+  "mode": "counting",
+  "program_sha256": "de022dee8e751b6b91c419cbce3295b1f74243784873f6bb7b1f29a42c68eca0",
+  "variants": {
+   "A": {
+    "cpu": 426024,
+    "mem": 1396,
+    "rc": 0,
+    "result": "(con (pair integer integer) (1, 2))"
+   },
+   "G": {
+    "cpu": 429275,
+    "mem": 1396,
+    "rc": 0,
+    "result": "(con (pair integer integer) (1, 2))"
+   }
+  }
+ },
+ "pair_mkpairdata": {
+  "mode": "counting",
+  "program_sha256": "7c877243934a18b6b383ab80d6097a784339dc7733efc3b1f62782914e8513c7",
+  "variants": {
+   "A": {
+    "cpu": 191611,
+    "mem": 632,
+    "rc": 0,
+    "result": "(con (pair data data) (I 1, B #00))"
+   },
+   "G": {
+    "cpu": 91646,
+    "mem": 632,
+    "rc": 0,
+    "result": "(con (pair data data) (I 1, B #00))"
+   }
+  }
+ },
+ "pair_trace": {
+  "mode": "counting",
+  "program_sha256": "3d5d5502d395f1c0d58c2d9b810bb152b2daf1cefc38bc242693c067c96fcd6d",
+  "variants": {
+   "A": {
+    "cpu": 350442,
+    "mem": 732,
+    "rc": 0,
+    "result": "(con (pair integer (pair bool string)) (1, (True, \"x\")))"
+   },
+   "G": {
+    "cpu": 155598,
+    "mem": 732,
+    "rc": 0,
+    "result": "(con (pair integer (pair bool string)) (1, (True, \"x\")))"
+   }
+  }
+ },
+ "pair_unconstrdata": {
+  "mode": "counting",
+  "program_sha256": "719a4089ec0e1dbd2cd1b47fd03f7e9ce1fb806db58a3b34e39a63208b3ecab2",
+  "variants": {
+   "A": {
+    "cpu": 279727,
+    "mem": 864,
+    "rc": 0,
+    "result": "(con (list data) [I 1, B #00])"
+   },
+   "G": {
+    "cpu": 278680,
+    "mem": 864,
+    "rc": 0,
+    "result": "(con (list data) [I 1, B #00])"
+   }
+  }
+ },
+ "pair_unmapdata_head": {
+  "mode": "counting",
+  "program_sha256": "4193a775c661ba273e315d272e147e11d49c8d4f265485a88fe758a5a04a4a70",
+  "variants": {
+   "A": {
+    "cpu": 219663,
+    "mem": 764,
+    "rc": 0,
+    "result": "(con (pair data data) (I 1, I 2))"
+   },
+   "G": {
+    "cpu": 203873,
+    "mem": 764,
+    "rc": 0,
+    "result": "(con (pair data data) (I 1, I 2))"
+   }
+  }
+ },
+ "quotientinteger_big_by_small": {
+  "mode": "counting",
+  "program_sha256": "c6ef10cca6c3f7e64d8e566cc828585d3ca07a49b6307222f23ff2912669d445",
+  "variants": {
+   "A": {
+    "cpu": 589460,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "B": {
+    "cpu": 320277,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "C": {
+    "cpu": 309485,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "D": {
+    "cpu": 320277,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "E": {
+    "cpu": 348941,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "G": {
+    "cpu": 348941,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   }
+  }
+ },
+ "quotientinteger_small_by_big": {
+  "mode": "counting",
+  "program_sha256": "021f7e2bfdb1859ae47010cb1e2a058ef0850a2f896a9cd5ef09e52acf5568eb",
+  "variants": {
+   "A": {
+    "cpu": 311600,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "B": {
+    "cpu": 165948,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "C": {
+    "cpu": 165948,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "D": {
+    "cpu": 165948,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "E": {
+    "cpu": 165948,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "G": {
+    "cpu": 165948,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 0)"
+   }
+  }
+ },
+ "remainderinteger_big_by_small": {
+  "mode": "counting",
+  "program_sha256": "a7a69d62b974817901eef0c74c21937bcdec978f583c876255ffc4a6abd171d0",
+  "variants": {
+   "A": {
+    "cpu": 589460,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "B": {
+    "cpu": 320277,
+    "mem": 610,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "C": {
+    "cpu": 309485,
+    "mem": 606,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "D": {
+    "cpu": 320277,
+    "mem": 606,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "E": {
+    "cpu": 348941,
+    "mem": 606,
+    "rc": 0,
+    "result": "(con integer 0)"
+   },
+   "G": {
+    "cpu": 348941,
+    "mem": 606,
+    "rc": 0,
+    "result": "(con integer 0)"
+   }
+  }
+ },
+ "remainderinteger_small_by_big": {
+  "mode": "counting",
+  "program_sha256": "20e56ec580b58c1dd998641a79443a8c18c0ba140afb7aec76a1218fd5dfbf59",
+  "variants": {
+   "A": {
+    "cpu": 311600,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "B": {
+    "cpu": 165948,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con integer 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "C": {
+    "cpu": 165948,
+    "mem": 616,
+    "rc": 0,
+    "result": "(con integer 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "D": {
+    "cpu": 165948,
+    "mem": 616,
+    "rc": 0,
+    "result": "(con integer 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "E": {
+    "cpu": 165948,
+    "mem": 616,
+    "rc": 0,
+    "result": "(con integer 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   },
+   "G": {
+    "cpu": 165948,
+    "mem": 616,
+    "rc": 0,
+    "result": "(con integer 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)"
+   }
+  }
+ },
+ "replicatebyte_sat": {
+  "mode": "counting",
+  "program_sha256": "9452480f58db70ee646ee0b520909fab9ae365d4859ca500ed104f21a09e36cc",
+  "variants": {
+   "A": {
+    "cpu": 9223372036854775807,
+    "mem": 9223372036854775807,
+    "rc": 1
+   },
+   "G": {
+    "cpu": 9223372036854775807,
+    "mem": 9223372036854775807,
+    "rc": 1
+   }
+  }
+ },
+ "replicatebyte_sat_ledger_budget": {
+  "budget": [
+   10000000000,
+   14000000
+  ],
+  "mode": "restricting",
+  "program_sha256": "9452480f58db70ee646ee0b520909fab9ae365d4859ca500ed104f21a09e36cc",
+  "variants": {
+   "A": {
+    "cpu": -9223372026854775907,
+    "mem": -9223372036840775907,
+    "rc": 1
+   },
+   "G": {
+    "cpu": -9223372026854775907,
+    "mem": -9223372036840775907,
+    "rc": 1
+   }
+  }
+ },
+ "rotatebytestring_huge": {
+  "mode": "counting",
+  "program_sha256": "5527b9b070718007b085595ec63c94fffcdef11c27686e2ff5be5d95f3569d35",
+  "variants": {
+   "A": {
+    "cpu": 283291,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bytestring #ffff00)"
+   },
+   "C": {
+    "cpu": 248291,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bytestring #ffff00)"
+   },
+   "D": {
+    "cpu": 100,
+    "mem": 100,
+    "rc": 1
+   },
+   "G": {
+    "cpu": 100,
+    "mem": 100,
+    "rc": 1
+   }
+  }
+ },
+ "serialisedata_big": {
+  "mode": "counting",
+  "program_sha256": "13dee23567bc6128fa426ad007c42e576f206fca906e70c81aed522ca67b6665",
+  "variants": {
+   "A": {
+    "cpu": 827406504,
+    "mem": 4608,
+    "rc": 0,
+    "result": "(con bytestring #d8799fa1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100ff)"
+   },
+   "G": {
+    "cpu": 449812054,
+    "mem": 4608,
+    "rc": 0,
+    "result": "(con bytestring #d8799fa1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100a1014100ff)"
+   }
+  }
+ },
+ "shiftbytestring_huge": {
+  "mode": "counting",
+  "program_sha256": "e96eaf68011ca7ad6f2fa60b23778c5fd8c91f0fb8e2da9d7e011eee0e756970",
+  "variants": {
+   "A": {
+    "cpu": 282561,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bytestring #000000)"
+   },
+   "C": {
+    "cpu": 247561,
+    "mem": 601,
+    "rc": 0,
+    "result": "(con bytestring #000000)"
+   },
+   "D": {
+    "cpu": 100,
+    "mem": 100,
+    "rc": 1
+   },
+   "G": {
+    "cpu": 100,
+    "mem": 100,
+    "rc": 1
+   }
+  }
+ },
+ "startup_budget_cpu_short": {
+  "budget": [
+   99,
+   1000
+  ],
+  "mode": "restricting",
+  "program_sha256": "76ee1ea2354c37ab4564a62b3804daf052118f4d2e26ead4c5d25230fa519935",
+  "variants": {
+   "A": {
+    "cpu": -1,
+    "mem": 900,
+    "rc": 1
+   },
+   "G": {
+    "cpu": -1,
+    "mem": 900,
+    "rc": 1
+   }
+  }
+ },
+ "startup_budget_exact": {
+  "budget": [
+   100,
+   100
+  ],
+  "mode": "restricting",
+  "program_sha256": "76ee1ea2354c37ab4564a62b3804daf052118f4d2e26ead4c5d25230fa519935",
+  "variants": {
+   "A": {
+    "cpu": -23000,
+    "mem": -100,
+    "rc": 1
+   },
+   "G": {
+    "cpu": -16000,
+    "mem": -100,
+    "rc": 1
+   }
+  }
+ },
+ "startup_budget_half": {
+  "budget": [
+   50,
+   50
+  ],
+  "mode": "restricting",
+  "program_sha256": "76ee1ea2354c37ab4564a62b3804daf052118f4d2e26ead4c5d25230fa519935",
+  "variants": {
+   "A": {
+    "cpu": -50,
+    "mem": -50,
+    "rc": 1
+   },
+   "G": {
+    "cpu": -50,
+    "mem": -50,
+    "rc": 1
+   }
+  }
+ },
+ "startup_budget_mem_short": {
+  "budget": [
+   1000,
+   99
+  ],
+  "mode": "restricting",
+  "program_sha256": "76ee1ea2354c37ab4564a62b3804daf052118f4d2e26ead4c5d25230fa519935",
+  "variants": {
+   "A": {
+    "cpu": 900,
+    "mem": -1,
+    "rc": 1
+   },
+   "G": {
+    "cpu": 900,
+    "mem": -1,
+    "rc": 1
+   }
+  }
+ },
+ "startup_budget_zero": {
+  "budget": [
+   0,
+   0
+  ],
+  "mode": "restricting",
+  "program_sha256": "76ee1ea2354c37ab4564a62b3804daf052118f4d2e26ead4c5d25230fa519935",
+  "variants": {
+   "A": {
+    "cpu": -100,
+    "mem": -100,
+    "rc": 1
+   },
+   "G": {
+    "cpu": -100,
+    "mem": -100,
+    "rc": 1
+   }
+  }
+ },
+ "trace_constr": {
+  "mode": "counting",
+  "program_sha256": "1d26937656afe4462b856eaceb8a532dc10d6ec0cba548ecd6339658265f7ae5",
+  "variants": {
+   "A": {
+    "cpu": 350442,
+    "mem": 732,
+    "rc": 0,
+    "result": "(constr 0)"
+   },
+   "G": {
+    "cpu": 155598,
+    "mem": 732,
+    "rc": 0,
+    "result": "(constr 0)"
+   }
+  }
+ },
+ "trace_lambda": {
+  "mode": "counting",
+  "program_sha256": "f7bbd613b056b38c23de6b88bc13ac028e6da34a78249925893a25f261cfab97",
+  "variants": {
+   "A": {
+    "cpu": 350442,
+    "mem": 732,
+    "rc": 0,
+    "result": "(lam x-0 x-0)"
+   },
+   "G": {
+    "cpu": 155598,
+    "mem": 732,
+    "rc": 0,
+    "result": "(lam x-0 x-0)"
+   }
+  }
+ },
+ "unvaluedata_nested": {
+  "mode": "counting",
+  "program_sha256": "86cf9a9bb858a73e6993ceedf012beca9f1be08ffbb0859f0de40308142368eb",
+  "variants": {
+   "G": {
+    "cpu": 6352656,
+    "mem": 1296,
+    "rc": 0,
+    "result": "(con value [ (#00000000000000000000000000000000000000000000000000000001 , [(#01, 1), (#02, 2), (#03, 3), (#04, 4), (#05, 5), (#06, 6), (#07, 7)]) , (#00000000000000000000000000000000000000000000000000000002 , [(#01, 1), (#02, 2), (#03, 3), (#04, 4), (#05, 5), (#06, 6), (#07, 7)]) , (#00000000000000000000000000000000000000000000000000000003 , [(#01, 1), (#02, 2), (#03, 3), (#04, 4), (#05, 5), (#06, 6), (#07, 7)]) ])"
+   }
+  }
+ }
+}

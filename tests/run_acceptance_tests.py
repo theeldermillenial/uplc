@@ -1,11 +1,9 @@
-import json
 import sys
 from pathlib import Path
 import os
 
 from uplc import parse, dumps, UPLCDialect, eval
 from uplc.ast import AST
-from uplc.cost_model import Budget
 from uplc.transformer import unique_variables
 
 
@@ -64,19 +62,8 @@ def run_acceptance_test(dirpath, log=False):
     res_dumps = dumps(res_parsed_unique, dialect=UPLCDialect.LegacyAiken)
     output_dumps = dumps(output_parsed_unique, dialect=UPLCDialect.LegacyAiken)
     assert output_dumps == res_dumps, "Program evaluated to wrong output"
-    try:
-        cost_file = next(f for f in files if f.endswith("cost"))
-        with open(Path(dirpath).joinpath(cost_file)) as f:
-            cost_content = f.read()
-        if cost_content == "error":
-            return
-        cost = json.loads(cost_content)
-        expected_spent_budget = Budget(cost["cpu"], cost["mem"])
-        assert (
-            expected_spent_budget == comp_res.cost
-        ), "Program evaluated with wrong cost."
-    except StopIteration:
-        pass
+    # The budget goldens are the Haskell ``<case>.uplc.budget.expected`` files,
+    # checked by tests/test_acceptance.py.
 
 
 def main(test_root: str):

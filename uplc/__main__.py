@@ -284,7 +284,7 @@ def main():
         target_dir.mkdir(exist_ok=True, parents=True)
         cbor_bytes = flatten(code)
         cbor_hex = cbor_bytes.hex()
-        # create cbor file for use with off-chain tooling (pycardano, lucid, ...)
+        # create cbor file for use with off-chain tooling
         with (target_dir / "script.cbor").open("w") as fp:
             fp.write(cbor_hex)
         cbor = bytes.fromhex(cbor_hex)
