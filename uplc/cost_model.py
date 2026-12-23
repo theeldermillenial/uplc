@@ -430,12 +430,17 @@ def _nested_model_prefix(
     ``divideInteger-cpu-arguments-model-arguments-c00`` (V3/ParamName.hs:68).
     Older network configuration files shipped with uplc name the quadratic inner
     model of ``divideInteger`` and friends without the ``-arguments-model``
-    infix (``divideInteger-cpu-arguments-c00``); those still load.
+    infix (``divideInteger-cpu-arguments-c00``); those still load. The legacy
+    names are used only when the configuration has one and no Haskell-named
+    inner parameter: otherwise (including an empty configuration, as
+    :func:`extract_cost_model_params` passes) the Haskell names are read.
     """
     haskell_prefix = f"{prefix}-arguments-model"
     if any(k.startswith(haskell_prefix + "-") for k in network_config):
         return haskell_prefix
-    if isinstance(model, QuadraticInXAndY):
+    if isinstance(model, QuadraticInXAndY) and any(
+        k.startswith(prefix + "-arguments-c") for k in network_config
+    ):
         return prefix
     return haskell_prefix
 
@@ -1271,6 +1276,47 @@ def _default_cost_model_params_named(name: str) -> Dict[str, int]:
         with open(PLUTUS_1_71_COST_MODEL_DIR.joinpath(file)) as f:
             _flatten_cost_model_json(json.load(f), "", out)
     return out
+
+
+class _ParamReader(dict):
+    """An empty parameter mapping that records each parameter read from it.
+
+    Every ``update_from_network_config`` reads its parameters by name through
+    :func:`_get`, which falls back to the model's own value. Applying this
+    mapping therefore changes nothing and records the name and current value of
+    every parameter the apply path knows, which is the model re-serialised in
+    the parameter names :func:`cost_models_for_variant` applies.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.read: Dict[str, int] = {}
+
+    def get(self, key, default=None):
+        if key in self.read:
+            raise CostModelApplyError(f"parameter {key} is read twice")
+        self.read[key] = default
+        return default
+
+
+def extract_cost_model_params(
+    cek_machine_cost_model: CekMachineCostModel,
+    builtin_cost_model: BuiltinCostModel,
+) -> Dict[str, int]:
+    """The flattened parameters of parsed cost models.
+
+    Haskell: ``extractCostModelParams`` (``flattenObject`` of ``toJSON``,
+    PlutusCore/Evaluation/Machine/CostModelInterface.hs:334-338) on a
+    ``CostModel`` (machine costs and builtin costs), which is what
+    ``uplc dump-cost-model -S <variant>`` prints (``runDumpModel``,
+    plutus-ledger-api/executables/src/PlutusCore/Executable/Common.hs:531-534).
+    The names come from the same code that applies parameters, so a match with
+    Haskell's dump shows both the parsed values and the names they are applied by.
+    """
+    reader = _ParamReader()
+    updated_cek_machine_cost_model_from_network_config(cek_machine_cost_model, reader)
+    updated_builtin_cost_model_from_network_config(builtin_cost_model, reader)
+    return dict(reader.read)
 
 
 def default_cost_model_params_for_variant(semvar) -> Dict[str, int]:

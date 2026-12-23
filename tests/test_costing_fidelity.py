@@ -8,6 +8,11 @@ non-constant argument sizes, and multi-element size streams. Haskell prints the
 spent budget in counting mode and the remaining budget in restricting mode, on
 success and on failure alike; both are compared exactly.
 
+``tests/golden/dump_cost_model_1.71.0.0.golden.json`` holds ``uplc
+dump-cost-model -S <variant>`` for A to G (recorded with
+``tests/oracle/record_dump_cost_model.py``): each variant's parsed cost models,
+re-serialised by the parameter names they are applied by, must equal it.
+
 The manifest test pins the vendored cost model files to plutus 1.71.0.0.
 """
 
@@ -25,6 +30,8 @@ from uplc.cost_model import (
     builtin_cost_model_for_variant,
     cek_machine_cost_model_for_variant,
     cost_models_for_variant,
+    default_cost_model_params_for_variant,
+    extract_cost_model_params,
 )
 from uplc.cost_stream import (
     add_cost_stream,
@@ -142,6 +149,47 @@ def test_vendored_cost_models_match_plutus_1_71() -> None:
     for name, digest in PLUTUS_1_71_COST_MODEL_SHA256.items():
         data = (COST_MODEL_DIR / name).read_bytes()
         assert hashlib.sha256(data).hexdigest() == digest, name
+
+
+DUMP_GOLDEN = json.loads(
+    (
+        Path(__file__).parent / "golden" / "dump_cost_model_1.71.0.0.golden.json"
+    ).read_text()
+)
+
+
+def test_dump_golden_is_plutus_1_71() -> None:
+    assert DUMP_GOLDEN["uplc_version"] == "1.71.0.0"
+    assert sorted(DUMP_GOLDEN["variants"]) == list("ABCDEFG")
+
+
+@pytest.mark.parametrize("variant", list("ABCDEFG"))
+def test_parsed_cost_model_reserialises_to_haskell_dump(variant: str) -> None:
+    # runDumpModel: Aeson.encode (defaultCostModelParamsForVariant semvar).
+    semvar = V[variant]
+    expected = DUMP_GOLDEN["variants"][variant]
+    parsed = extract_cost_model_params(
+        cek_machine_cost_model_for_variant(semvar),
+        builtin_cost_model_for_variant(semvar),
+    )
+    assert parsed == expected
+    assert default_cost_model_params_for_variant(semvar) == expected
+
+
+@pytest.mark.parametrize("variant", list("ABCDEFG"))
+def test_applying_haskell_dump_is_identity(variant: str) -> None:
+    # applyCostModelParams with the model's own parameters changes nothing, and
+    # each parameter is applied by its Haskell name: bumping one moves exactly
+    # that parameter of the re-serialised model.
+    semvar = V[variant]
+    expected = DUMP_GOLDEN["variants"][variant]
+    assert extract_cost_model_params(*cost_models_for_variant(semvar, expected)) == (
+        expected
+    )
+    bumped = {k: v + 1 for k, v in expected.items()}
+    assert extract_cost_model_params(*cost_models_for_variant(semvar, bumped)) == (
+        bumped
+    )
 
 
 # --- Data.SatInt and CostStream semantics ----------------------------------------------

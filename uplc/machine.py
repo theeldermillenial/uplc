@@ -323,11 +323,15 @@ class Machine:
                 program.term,
             )
         ]
-        self.spend_budget(
-            budget_cost_of_op_on_model(self.cek_machine_cost_model, CekOp.Startup, 0)
-        )
-
         try:
+            # runCekM (Cek/Internal.hs): the startup cost is spent inside the
+            # evaluation, so a budget below it is an evaluation failure with
+            # the (negative) remaining budget, not an exception out of eval.
+            self.spend_budget(
+                budget_cost_of_op_on_model(
+                    self.cek_machine_cost_model, CekOp.Startup, 0
+                )
+            )
             while stack:
                 step = stack.pop()
                 if isinstance(step, Compute):

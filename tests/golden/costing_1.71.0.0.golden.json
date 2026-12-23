@@ -1461,6 +1461,106 @@
    }
   }
  },
+ "startup_budget_cpu_short": {
+  "budget": [
+   99,
+   1000
+  ],
+  "mode": "restricting",
+  "program_sha256": "76ee1ea2354c37ab4564a62b3804daf052118f4d2e26ead4c5d25230fa519935",
+  "variants": {
+   "A": {
+    "cpu": -1,
+    "mem": 900,
+    "rc": 1
+   },
+   "G": {
+    "cpu": -1,
+    "mem": 900,
+    "rc": 1
+   }
+  }
+ },
+ "startup_budget_exact": {
+  "budget": [
+   100,
+   100
+  ],
+  "mode": "restricting",
+  "program_sha256": "76ee1ea2354c37ab4564a62b3804daf052118f4d2e26ead4c5d25230fa519935",
+  "variants": {
+   "A": {
+    "cpu": -23000,
+    "mem": -100,
+    "rc": 1
+   },
+   "G": {
+    "cpu": -16000,
+    "mem": -100,
+    "rc": 1
+   }
+  }
+ },
+ "startup_budget_half": {
+  "budget": [
+   50,
+   50
+  ],
+  "mode": "restricting",
+  "program_sha256": "76ee1ea2354c37ab4564a62b3804daf052118f4d2e26ead4c5d25230fa519935",
+  "variants": {
+   "A": {
+    "cpu": -50,
+    "mem": -50,
+    "rc": 1
+   },
+   "G": {
+    "cpu": -50,
+    "mem": -50,
+    "rc": 1
+   }
+  }
+ },
+ "startup_budget_mem_short": {
+  "budget": [
+   1000,
+   99
+  ],
+  "mode": "restricting",
+  "program_sha256": "76ee1ea2354c37ab4564a62b3804daf052118f4d2e26ead4c5d25230fa519935",
+  "variants": {
+   "A": {
+    "cpu": 900,
+    "mem": -1,
+    "rc": 1
+   },
+   "G": {
+    "cpu": 900,
+    "mem": -1,
+    "rc": 1
+   }
+  }
+ },
+ "startup_budget_zero": {
+  "budget": [
+   0,
+   0
+  ],
+  "mode": "restricting",
+  "program_sha256": "76ee1ea2354c37ab4564a62b3804daf052118f4d2e26ead4c5d25230fa519935",
+  "variants": {
+   "A": {
+    "cpu": -100,
+    "mem": -100,
+    "rc": 1
+   },
+   "G": {
+    "cpu": -100,
+    "mem": -100,
+    "rc": 1
+   }
+  }
+ },
  "trace_constr": {
   "mode": "counting",
   "program_sha256": "1d26937656afe4462b856eaceb8a532dc10d6ec0cba548ecd6339658265f7ae5",

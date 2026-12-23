@@ -213,6 +213,22 @@ def cases() -> dict:
         mode=RESTRICTING,
         budget=LEDGER_BUDGET,
     )
+    # A budget below the startup cost (100 CPU, 100 memory): runCekDeBruijn
+    # spends BStartup inside runCekM, so evaluation fails with the remaining
+    # budget negative.
+    for label, budget in (
+        ("zero", (0, 0)),
+        ("half", (50, 50)),
+        ("cpu_short", (99, 1000)),
+        ("mem_short", (1000, 99)),
+        ("exact", (100, 100)),
+    ):
+        add(
+            f"startup_budget_{label}",
+            prog("(con integer 1)"),
+            mode=RESTRICTING,
+            budget=budget,
+        )
 
     # --- Pairs -----------------------------------------------------------------
     pair = '(con (pair integer (pair bool string)) (1, (True, "x")))'

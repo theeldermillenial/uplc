@@ -30,11 +30,13 @@ repository come from other projects, under the terms listed here.
   `tests/golden/batch6_builtins.golden.json`,
   `tests/golden/value_array_constants.golden.json`,
   `tests/golden/semantics_variants.golden.json`,
-  `tests/golden/costing_1.71.0.0.golden.json` and
+  `tests/golden/costing_1.71.0.0.golden.json`,
+  `tests/golden/dump_cost_model_1.71.0.0.golden.json` and
   `tests/golden/corpus_variants.golden.json` record the outputs of the
-  plutus 1.71.0.0 `uplc` executable on the inputs those tests build (for the
-  last one, the conformance corpus above evaluated under semantics variants
-  A to F).
+  plutus 1.71.0.0 `uplc` executable on the inputs those tests build (for
+  `dump_cost_model`, `uplc dump-cost-model` under semantics variants A to G;
+  for `corpus_variants`, the conformance corpus above evaluated under
+  semantics variants A to F).
 
 ## Plutus cost models (Apache-2.0)
 
