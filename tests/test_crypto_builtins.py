@@ -4,7 +4,8 @@ Boundaries: ``tests/golden/crypto_boundaries.golden.json`` holds what the plutus
 1.71.0.0 release ``uplc`` (linking libsecp256k1 0.3.2, as cardano-node 11.2.4
 does) gives for the programs of ``tests/oracle/crypto_boundary_cases.py``;
 ``tests/oracle/record_crypto_boundaries.py`` records it. uplc must give the
-same result or failure, and on success the same budget.
+same result or failure, and on success the same budget, under semantics
+variants E and G with their cost models.
 
 Library loading (``uplc.crypto_libs``): a missing or unusable libsecp256k1 or
 pyblst fails ``import uplc`` with ``CryptoLibraryError``, never a script
@@ -29,10 +30,10 @@ import pytest
 from uplc import crypto_libs
 from uplc.cost_model import (
     Budget,
-    default_builtin_cost_model_for_testing,
-    default_cek_machine_cost_model_for_testing,
+    builtin_cost_model_for_variant,
+    cek_machine_cost_model_for_variant,
 )
-from uplc.semantics import NEWEST_SEMANTICS_VARIANT
+from uplc.semantics import BuiltinSemanticsVariant as V
 from uplc.tools import dumps, eval as uplc_eval, parse
 
 sys.path.insert(0, str(Path(__file__).parent / "oracle"))
@@ -58,15 +59,22 @@ def test_golden_programs_are_current() -> None:
         assert entry["program_sha256"] == sha, case
 
 
-@pytest.mark.parametrize("case", sorted(GOLDEN))
-def test_boundary_against_haskell(case: str) -> None:
-    expected = GOLDEN[case]
+def _boundary_params():
+    for case in sorted(GOLDEN):
+        for v in GOLDEN[case]["variants"]:
+            yield pytest.param(case, v, id=f"{case}::{v}")
+
+
+@pytest.mark.parametrize("case,variant", list(_boundary_params()))
+def test_boundary_against_haskell(case: str, variant: str) -> None:
+    expected = GOLDEN[case]["variants"][variant]
+    semvar = V[variant]
     res = uplc_eval(
         parse(PROGRAMS[case]),
         budget=UNLIMITED,
-        cek_machine_cost_model=default_cek_machine_cost_model_for_testing(),
-        builtin_cost_model=default_builtin_cost_model_for_testing(),
-        semantics_variant=NEWEST_SEMANTICS_VARIANT,
+        semantics_variant=semvar,
+        builtin_cost_model=builtin_cost_model_for_variant(semvar),
+        cek_machine_cost_model=cek_machine_cost_model_for_variant(semvar),
     )
     if expected["kind"] == "fail":
         # A builtin failure is a RuntimeError (the machine wraps the builtin's

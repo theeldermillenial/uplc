@@ -1,252 +1,649 @@
 {
  "ecdsa-bad-key-bad-sig-bad-msg": {
-  "kind": "fail",
-  "program_sha256": "9ea3213b295c9097055e07502d7207312f2bd95948c52e42c74c4486d3e0d0e0"
+  "program_sha256": "9ea3213b295c9097055e07502d7207312f2bd95948c52e42c74c4486d3e0d0e0",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-key-32": {
-  "kind": "fail",
-  "program_sha256": "888cf846c1cd86692a2e9f17f5fa0066c150fc465be9d2aca9993a8d911acf2e"
+  "program_sha256": "888cf846c1cd86692a2e9f17f5fa0066c150fc465be9d2aca9993a8d911acf2e",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-key-33-prefix-00": {
-  "kind": "fail",
-  "program_sha256": "9f36d9253f0ca274a223389315e26f139deab7baec6619f9b7e89c46bd995525"
+  "program_sha256": "9f36d9253f0ca274a223389315e26f139deab7baec6619f9b7e89c46bd995525",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-key-33-prefix-04": {
-  "kind": "fail",
-  "program_sha256": "22655de1f94ffb5982640230a3bbdbfd806e3433aed77b78588043d9e9ba4e83"
+  "program_sha256": "22655de1f94ffb5982640230a3bbdbfd806e3433aed77b78588043d9e9ba4e83",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-key-33-x-ge-p": {
-  "kind": "fail",
-  "program_sha256": "2f88691f08a71fb9bebcf30e32e7a7598f3a28a5e98a44e9041cd1739802422c"
+  "program_sha256": "2f88691f08a71fb9bebcf30e32e7a7598f3a28a5e98a44e9041cd1739802422c",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-key-33-x-off-curve": {
-  "kind": "fail",
-  "program_sha256": "3c66618c542256dc23c9be164abd5654ebdb38da9f619d850ee24729354d777e"
+  "program_sha256": "3c66618c542256dc23c9be164abd5654ebdb38da9f619d850ee24729354d777e",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-key-34": {
-  "kind": "fail",
-  "program_sha256": "18705fb74564ef15ef8e14f3bb54d6b71ae3a06f44c89cbc13857f6c3c363158"
+  "program_sha256": "18705fb74564ef15ef8e14f3bb54d6b71ae3a06f44c89cbc13857f6c3c363158",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-key-65-uncompressed-short-sig": {
-  "kind": "fail",
-  "program_sha256": "1139b4807412a0b9f4cf25bfc1dce7a14e59367994272bb25039f80fc2140197"
+  "program_sha256": "1139b4807412a0b9f4cf25bfc1dce7a14e59367994272bb25039f80fc2140197",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-key-65-uncompressed-valid-point": {
-  "kind": "fail",
-  "program_sha256": "a325721dfea7c7a1a208c6305324a340a49fdd82c674b151b77ed883eee7a958"
+  "program_sha256": "a325721dfea7c7a1a208c6305324a340a49fdd82c674b151b77ed883eee7a958",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-msg-31": {
-  "kind": "fail",
-  "program_sha256": "426627834d141e295aeb3410ad35dc155b620a88d17c1473d78e67908eede433"
+  "program_sha256": "426627834d141e295aeb3410ad35dc155b620a88d17c1473d78e67908eede433",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-msg-33": {
-  "kind": "fail",
-  "program_sha256": "3f01c6db30a32d35cb9a9df075a6c90d214eb0b6eb9b175bbff93ec6d8defa10"
+  "program_sha256": "3f01c6db30a32d35cb9a9df075a6c90d214eb0b6eb9b175bbff93ec6d8defa10",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-msg-other": {
-  "cpu": 43165643,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "2e908532853e0e1eab3bfdc8379dbed762f72c22b7c668faf0aee6052768dd6a",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 43165643,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 43165643,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "ecdsa-sig-63": {
-  "kind": "fail",
-  "program_sha256": "c6b0c65142499a9231011f2e638ec21ecd26d6d74141e4f0151d1ae3bfb53d73"
+  "program_sha256": "c6b0c65142499a9231011f2e638ec21ecd26d6d74141e4f0151d1ae3bfb53d73",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-sig-65": {
-  "kind": "fail",
-  "program_sha256": "2053ff961e2c618a11a2e90ccb18912bcd13491d2f30ae4e585129361f89ecf8"
+  "program_sha256": "2053ff961e2c618a11a2e90ccb18912bcd13491d2f30ae4e585129361f89ecf8",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-sig-all-ff": {
-  "kind": "fail",
-  "program_sha256": "d2cb2fea0285bc0b6584338eb7a8b1c18e5acea1e6a9da5b93a4ac4314f6e15c"
+  "program_sha256": "d2cb2fea0285bc0b6584338eb7a8b1c18e5acea1e6a9da5b93a4ac4314f6e15c",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-sig-high-s": {
-  "cpu": 43165643,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "ff12d4f6a5bbc818e38e315aad5a4397dda7223f588d2760b5b4d3201dbb5ae4",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 43165643,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 43165643,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "ecdsa-sig-r-eq-n": {
-  "kind": "fail",
-  "program_sha256": "acc87a7716a46dcea6813cb1ebffdea7c0945fea30605d281b8d766fd367694b"
+  "program_sha256": "acc87a7716a46dcea6813cb1ebffdea7c0945fea30605d281b8d766fd367694b",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-sig-r-zero": {
-  "cpu": 43165643,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "ed30ea0d04571e0557995994e351636887279077db9a6a182577b2202872c956",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 43165643,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 43165643,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "ecdsa-sig-s-eq-n": {
-  "kind": "fail",
-  "program_sha256": "0ba3a4db9480b47eee4be7a3f030b387fc63218261624c6c453c0480260578e5"
+  "program_sha256": "0ba3a4db9480b47eee4be7a3f030b387fc63218261624c6c453c0480260578e5",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ecdsa-valid": {
-  "cpu": 43165643,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "ab78fdbc9ec879761b2736b2bd176b47ad56d92cf1973f8b1c6c0f78f252c8ae",
-  "result": "(con bool True)"
+  "variants": {
+   "E": {
+    "cpu": 43165643,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool True)"
+   },
+   "G": {
+    "cpu": 43165643,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool True)"
+   }
+  }
  },
  "ed25519-bad-key-bad-sig": {
-  "kind": "fail",
-  "program_sha256": "0d71da3c3446c7d9fd8ad9fca138a1b2e3fd65e10ffefb85764726526f74a67a"
+  "program_sha256": "0d71da3c3446c7d9fd8ad9fca138a1b2e3fd65e10ffefb85764726526f74a67a",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ed25519-key-31": {
-  "kind": "fail",
-  "program_sha256": "6ce72aba8260ee3cf4e3dd679340f46363a2b1e9419c967d9a7a66454f1836aa"
+  "program_sha256": "6ce72aba8260ee3cf4e3dd679340f46363a2b1e9419c967d9a7a66454f1836aa",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ed25519-key-33": {
-  "kind": "fail",
-  "program_sha256": "2d7e59f2f5fdb593139c6f5c9d30d98137fbda95c59fcf91b0c473201d3bdd1b"
+  "program_sha256": "2d7e59f2f5fdb593139c6f5c9d30d98137fbda95c59fcf91b0c473201d3bdd1b",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ed25519-key-off-curve": {
-  "cpu": 53510544,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "a96d41ee8ff3aa4c39a5d5135c293e5d6500c877e557f94a21180593fcd60513",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "ed25519-key-small-order": {
-  "cpu": 53510544,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "83879e989f5281cc85fc7211f9a998ba41106ba8decd2d1c324f275d04221d2d",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "ed25519-key-zero": {
-  "cpu": 53510544,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "e901012feb5e50863f7876e4f50ecb2102cf0aeb4e2e59b91e996c72e4d9a50c",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "ed25519-msg-other": {
-  "cpu": 53510544,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "c409410feda96a86e4f65743493c9ae243297fcfc9812f402315acf4609bb5d5",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "ed25519-sig-63": {
-  "kind": "fail",
-  "program_sha256": "4eeccf5f66ebed579d927af939002165e494c2c4805d79714b60502adc78c818"
+  "program_sha256": "4eeccf5f66ebed579d927af939002165e494c2c4805d79714b60502adc78c818",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ed25519-sig-65": {
-  "kind": "fail",
-  "program_sha256": "1540dbdd5b2dd7438a95b2df3d5e8722475f5982dfdfde0478860b30c7c407fb"
+  "program_sha256": "1540dbdd5b2dd7438a95b2df3d5e8722475f5982dfdfde0478860b30c7c407fb",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "ed25519-sig-s-plus-l": {
-  "cpu": 53510544,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "65d916caaa2ae5f41ac2d901f610101217a84a3633691e5646b9d088c1367fc6",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "ed25519-sig-zero": {
-  "cpu": 53510544,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "f8c793376d02786e647812bc290a519e86f15108ff179fc96c980bc65e576836",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "ed25519-valid": {
-  "cpu": 53510544,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "ee0884a23113bd93d365755b103d35aed48880312c630cc4cc2fa2f7354c344e",
-  "result": "(con bool True)"
+  "variants": {
+   "E": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool True)"
+   },
+   "G": {
+    "cpu": 53510544,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool True)"
+   }
+  }
  },
  "schnorr-bad-key-bad-sig": {
-  "kind": "fail",
-  "program_sha256": "cff439f278b1f69876db2146ebd535031b430d4cb66d5cbf57b6a9571214cf02"
+  "program_sha256": "cff439f278b1f69876db2146ebd535031b430d4cb66d5cbf57b6a9571214cf02",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "schnorr-key-31": {
-  "kind": "fail",
-  "program_sha256": "09ff54f13396f1c7fe40ec78e44efc7278a687caa4e46288babdc64d875fb7d3"
+  "program_sha256": "09ff54f13396f1c7fe40ec78e44efc7278a687caa4e46288babdc64d875fb7d3",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "schnorr-key-33": {
-  "kind": "fail",
-  "program_sha256": "176d6c67a357745e5a8ce4ee6af08c37a01d54ed4a9dca445a39ccd5eb179f82"
+  "program_sha256": "176d6c67a357745e5a8ce4ee6af08c37a01d54ed4a9dca445a39ccd5eb179f82",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "schnorr-key-33-compressed": {
-  "kind": "fail",
-  "program_sha256": "35b0ae6f2b305761a7f2c8d8caeb15078485b7a3984697c12f46528affd6b8ff"
+  "program_sha256": "35b0ae6f2b305761a7f2c8d8caeb15078485b7a3984697c12f46528affd6b8ff",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "schnorr-key-all-ff": {
-  "kind": "fail",
-  "program_sha256": "061cc5b3eb28f4ce4a10565e6612ce50f024c4cb18ee49feea916e5fffaacba8"
+  "program_sha256": "061cc5b3eb28f4ce4a10565e6612ce50f024c4cb18ee49feea916e5fffaacba8",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "schnorr-key-x-ge-p": {
-  "kind": "fail",
-  "program_sha256": "7cb6af993a78f69d2f745cb1b4538516a9311c5af229ca99611409bc5eb9ef19"
+  "program_sha256": "7cb6af993a78f69d2f745cb1b4538516a9311c5af229ca99611409bc5eb9ef19",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "schnorr-key-x-off-curve": {
-  "kind": "fail",
-  "program_sha256": "c9cfd07ae0d80f2fee38d1758e76a9020ed8382f831f0b26127309b8adb50a6b"
+  "program_sha256": "c9cfd07ae0d80f2fee38d1758e76a9020ed8382f831f0b26127309b8adb50a6b",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "schnorr-key-zero": {
-  "kind": "fail",
-  "program_sha256": "40d42db39a652d00d2a8da56efd964468b335167058ef157e1073ea08002f483"
+  "program_sha256": "40d42db39a652d00d2a8da56efd964468b335167058ef157e1073ea08002f483",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "schnorr-msg-100": {
-  "cpu": 44028387,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "25192ea1be425e4e0c994b5c2a21ef48e9d0f8e07123bd623e2d1439622538ec",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 44028387,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 44028387,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "schnorr-msg-31": {
-  "cpu": 43791615,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "13ff151e899fe810787905dec72f42f696678f307b5d0251ff6cb64f6b31c52e",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 43791615,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 43791615,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "schnorr-msg-empty": {
-  "cpu": 43712691,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "ba981543e70f0808dd153e37778e92ce2b1c0e1d1f20dd488b12637f781c7cc9",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 43712691,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 43712691,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "schnorr-sig-63": {
-  "kind": "fail",
-  "program_sha256": "08be1ff03bff7906735c06554116dcfd4ce3b05567451aee533eb2ea1b4d477e"
+  "program_sha256": "08be1ff03bff7906735c06554116dcfd4ce3b05567451aee533eb2ea1b4d477e",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "schnorr-sig-65": {
-  "kind": "fail",
-  "program_sha256": "00159547d2cfc87101391ed3725d8a9e463b23aa9ab176d09a6825d53ae314fb"
+  "program_sha256": "00159547d2cfc87101391ed3725d8a9e463b23aa9ab176d09a6825d53ae314fb",
+  "variants": {
+   "E": {
+    "kind": "fail"
+   },
+   "G": {
+    "kind": "fail"
+   }
+  }
  },
  "schnorr-sig-all-ff": {
-  "cpu": 43791615,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "64e28ac5e35d37e1daa9f26b067b7ef549e2f5d443bcd90aa3ef54ba471d17a3",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 43791615,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 43791615,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "schnorr-sig-r-ge-p": {
-  "cpu": 43791615,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "53b996133fee7c40073a6b8b1feffba8da603a0e0a0e0351413ca8cd987f6593",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 43791615,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 43791615,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "schnorr-sig-s-ge-n": {
-  "cpu": 43791615,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "04cc2397297a8df76fe4cab8d026a42753a965e6ed7e09c4b2b723dcc0b7ebb2",
-  "result": "(con bool False)"
+  "variants": {
+   "E": {
+    "cpu": 43791615,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   },
+   "G": {
+    "cpu": 43791615,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool False)"
+   }
+  }
  },
  "schnorr-valid": {
-  "cpu": 43791615,
-  "kind": "ok",
-  "mem": 810,
   "program_sha256": "1252e13d605a16ef2ffa6928a2608e40376b8df6601683f60a5a8b030a05a490",
-  "result": "(con bool True)"
+  "variants": {
+   "E": {
+    "cpu": 43791615,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool True)"
+   },
+   "G": {
+    "cpu": 43791615,
+    "kind": "ok",
+    "mem": 810,
+    "result": "(con bool True)"
+   }
+  }
  }
 }

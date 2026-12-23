@@ -4,14 +4,14 @@ Usage::
 
     python tests/oracle/record_crypto_boundaries.py write <dir>
     # evaluate every <dir>/<case>.uplc with the plutus 1.71.0.0 release uplc
-    # (a static build linking libsecp256k1 0.3.2, as cardano-node 11.2.4 does):
-    #   uplc evaluate -c -i <case>.uplc > <case>.out 2> <case>.err; echo $? > <case>.rc
+    # (a static build linking libsecp256k1 0.3.2, as cardano-node 11.2.4 does),
+    # for each semantics variant V in E and G (G is the conformance corpus's):
+    #   uplc evaluate -c -S V -i <case>.uplc > V/<case>.out 2> V/<case>.err
+    #   echo $? > V/<case>.rc
     python tests/oracle/record_crypto_boundaries.py record <dir>
 
 ``write`` lays out the programs of :mod:`crypto_boundary_cases`; ``record``
-reads the outputs back: the failure, or the result and the budget. The
-default semantics variant and cost model of ``uplc evaluate`` are those of
-the newest variant, as in the conformance corpus.
+reads the outputs back: per variant, the failure, or the result and the budget.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import crypto_boundary_cases as cases_module  # noqa: E402
 
 GOLDEN = Path(__file__).parent.parent / "golden" / "crypto_boundaries.golden.json"
+VARIANTS = "EG"
 _BUDGET = re.compile(r"CPU budget:\s*(\d+)\s*Memory budget:\s*(\d+)")
 
 
@@ -44,19 +45,21 @@ def record(root: Path) -> None:
     golden: dict = {}
     for case, program in cases_module.crypto_boundary_cases().items():
         sha = hashlib.sha256((program + "\n").encode()).hexdigest()
-        stdout = (root / f"{case}.out").read_text()
-        rc = int((root / f"{case}.rc").read_text().strip())
-        if rc != 0:
-            golden[case] = {"program_sha256": sha, "kind": "fail"}
-            continue
-        m = _BUDGET.search(stdout)
-        golden[case] = {
-            "program_sha256": sha,
-            "kind": "ok",
-            "result": normalize(_BUDGET.sub("", stdout)),
-            "cpu": int(m.group(1)),
-            "mem": int(m.group(2)),
-        }
+        entry: dict = {"program_sha256": sha, "variants": {}}
+        for v in VARIANTS:
+            stdout = (root / v / f"{case}.out").read_text()
+            rc = int((root / v / f"{case}.rc").read_text().strip())
+            if rc != 0:
+                entry["variants"][v] = {"kind": "fail"}
+                continue
+            m = _BUDGET.search(stdout)
+            entry["variants"][v] = {
+                "kind": "ok",
+                "result": normalize(_BUDGET.sub("", stdout)),
+                "cpu": int(m.group(1)),
+                "mem": int(m.group(2)),
+            }
+        golden[case] = entry
     GOLDEN.write_text(json.dumps(golden, indent=1, sort_keys=True) + "\n")
 
 
