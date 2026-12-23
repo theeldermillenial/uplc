@@ -82,7 +82,17 @@ IndefiniteFrozenList = IndefiniteList
 
 
 class UPLCDialect(enum.Enum):
-    LegacyAiken = "legacy-aiken"
+    """The textual syntax ``dumps`` prints and ``parse`` reads.
+
+    There is one: the concrete syntax of plutus-core 1.71.0.0, read by
+    ``UntypedPlutusCore.Parser`` (``program``, ``term``), with types from
+    ``PlutusCore.Parser.Type`` (``defaultUni``) and constants from
+    ``PlutusCore.Parser.Builtin`` (``constant``), and printed in the classic
+    style (``UntypedPlutusCore.Core.Instance.Pretty.Classic``, the default
+    of ``uplc print``). The enum is kept so that
+    ``dumps(x, UPLCDialect.Plutus)`` and ``--dialect plutus`` keep working.
+    """
+
     Plutus = "plutus"
 
 
@@ -92,7 +102,7 @@ _LOGGER = logging.getLogger(__name__)
 class AST:
     _fields = []
 
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
+    def dumps(self) -> str:
         raise NotImplementedError()
 
     def ex_mem(self) -> int:
@@ -102,22 +112,22 @@ class AST:
 
 @dataclass(frozen=True)
 class Constant(AST):
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return f"(con {self.typestring(dialect=dialect)} {self.valuestring(dialect=dialect)})"
+    def dumps(self) -> str:
+        return f"(con {self.typestring()} {self.valuestring()})"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
+    def valuestring(self):
         raise NotImplementedError()
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
+    def typestring(self):
         raise NotImplementedError()
 
 
 @dataclass(frozen=True)
 class BuiltinUnit(Constant):
-    def typestring(self, dialect=UPLCDialect.Plutus):
+    def typestring(self):
         return "unit"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
+    def valuestring(self):
         return "()"
 
     def ex_mem(self) -> int:
@@ -128,10 +138,10 @@ class BuiltinUnit(Constant):
 class BuiltinBool(Constant):
     value: bool
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
+    def typestring(self):
         return "bool"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
+    def valuestring(self):
         return str(self.value)
 
     def ex_mem(self) -> int:
@@ -142,10 +152,10 @@ class BuiltinBool(Constant):
 class BuiltinInteger(Constant):
     value: int
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
+    def typestring(self):
         return "integer"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
+    def valuestring(self):
         return str(self.value)
 
     def ex_mem(self) -> int:
@@ -209,10 +219,10 @@ class BuiltinInteger(Constant):
 class BuiltinByteString(Constant):
     value: bytes
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
+    def typestring(self):
         return "bytestring"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
+    def valuestring(self):
         return f"#{self.value.hex()}"
 
     def ex_mem(self) -> int:
@@ -263,10 +273,10 @@ class BuiltinByteString(Constant):
 class BuiltinString(Constant):
     value: str
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
+    def typestring(self):
         return "string"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
+    def valuestring(self):
         escaped = self.value.encode("unicode_escape").decode()
         if '"' in escaped:
             escaped = escaped.replace('"', '\\"')
@@ -293,10 +303,10 @@ class BuiltinString(Constant):
 class BuiltinBLS12381G1Element(Constant):
     value: BlstP1Element
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
+    def typestring(self):
         return "bls12_381_G1_element"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
+    def valuestring(self):
         return f"0x{self.value.compress().hex()}"
 
     def __getstate__(self):
@@ -314,10 +324,10 @@ class BuiltinBLS12381G1Element(Constant):
 class BuiltinBLS12381G2Element(Constant):
     value: BlstP2Element
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
+    def typestring(self):
         return "bls12_381_G2_element"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
+    def valuestring(self):
         return f"0x{self.value.compress().hex()}"
 
     def ex_mem(self) -> int:
@@ -328,10 +338,10 @@ class BuiltinBLS12381G2Element(Constant):
 class BuiltinBLS12381Mlresult(Constant):
     value: BlstFP12Element
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
+    def typestring(self):
         return "bls12_381_mlresult"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
+    def valuestring(self):
         return "<opaque>"
 
     def ex_mem(self) -> int:
@@ -343,15 +353,11 @@ class BuiltinPair(Constant):
     l_value: Constant
     r_value: Constant
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
-        if dialect == UPLCDialect.LegacyAiken:
-            return f"pair<{self.l_value.typestring(dialect=dialect)}, {self.r_value.typestring(dialect=dialect)}>"
-        return f"(pair {self.l_value.typestring(dialect=dialect)} {self.r_value.typestring(dialect=dialect)})"
+    def typestring(self):
+        return f"(pair {self.l_value.typestring()} {self.r_value.typestring()})"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
-        if dialect == UPLCDialect.LegacyAiken:
-            return f"[{self.l_value.valuestring(dialect=dialect)}, {self.r_value.valuestring(dialect=dialect)}]"
-        return f"({self.l_value.valuestring(dialect=dialect)}, {self.r_value.valuestring(dialect=dialect)})"
+    def valuestring(self):
+        return f"({self.l_value.valuestring()}, {self.r_value.valuestring()})"
 
     def ex_mem(self) -> int:
         # instance ExMemoryUsage (a, b): maxBound (ExMemoryUsage.hs:200-206,
@@ -383,13 +389,11 @@ class BuiltinList(Constant):
         else:
             object.__setattr__(self, "sample_value", values[0])
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
-        if dialect == UPLCDialect.LegacyAiken:
-            return f"list<{self.sample_value.typestring(dialect=dialect)}>"
-        return f"(list {self.sample_value.typestring(dialect=dialect)})"
+    def typestring(self):
+        return f"(list {self.sample_value.typestring()})"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
-        return f"[{', '.join(v.valuestring(dialect=dialect) for v in self.values)}]"
+    def valuestring(self):
+        return f"[{', '.join(v.valuestring() for v in self.values)}]"
 
     def ex_mem(self) -> int:
         # instance ExMemoryUsage [a]: the length of the list
@@ -436,13 +440,11 @@ class BuiltinArray(Constant):
         else:
             object.__setattr__(self, "sample_value", values[0])
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
-        if dialect == UPLCDialect.LegacyAiken:
-            return f"array<{self.sample_value.typestring(dialect=dialect)}>"
-        return f"(array {self.sample_value.typestring(dialect=dialect)})"
+    def typestring(self):
+        return f"(array {self.sample_value.typestring()})"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
-        return f"[{', '.join(v.valuestring(dialect=dialect) for v in self.values)}]"
+    def valuestring(self):
+        return f"[{', '.join(v.valuestring() for v in self.values)}]"
 
     def ex_mem(self) -> int:
         # instance ExMemoryUsage (Vector a): the number of elements.
@@ -471,10 +473,10 @@ class BuiltinValue(Constant):
 
     entries: tuple = ()
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
+    def typestring(self):
         return "value"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus):
+    def valuestring(self):
         return (
             "["
             + ", ".join(
@@ -507,21 +509,16 @@ class PlutusData(Constant):
     def __hash__(self):
         return _data_codec.data_hash(self)
 
-    def dumps(self, dialect=UPLCDialect.Plutus):
-        internal_string = self.valuestring(dialect=dialect)
-        if dialect == UPLCDialect.Plutus:
-            internal_string = f"({internal_string})"
-        return f"(con data {internal_string})"
+    def dumps(self):
+        return f"(con data ({self.valuestring()}))"
 
-    def valuestring(self, dialect=UPLCDialect.Plutus) -> str:
-        if dialect == UPLCDialect.LegacyAiken:
-            return f"#{plutus_cbor_dumps(self).hex()}"
-        return f"{self.plutus_valuestring()}"
+    def valuestring(self) -> str:
+        return self.plutus_valuestring()
 
     def plutus_valuestring(self):
         raise NotImplementedError
 
-    def typestring(self, dialect=UPLCDialect.Plutus):
+    def typestring(self):
         return "data"
 
     def to_cbor(self) -> Any:
@@ -2044,7 +2041,7 @@ BuiltInFunForceMap.update(
 )
 
 
-def _dumps_term(term: "AST", dialect=UPLCDialect.Plutus) -> str:
+def _dumps_term(term: "AST") -> str:
     """The textual form of a term, without recursion.
 
     Every term node's ``dumps`` goes through here, so results of any depth
@@ -2058,7 +2055,7 @@ def _dumps_term(term: "AST", dialect=UPLCDialect.Plutus) -> str:
         if type(t) is str:
             parts.append(t)
         elif isinstance(t, Constant):
-            parts.append(t.dumps(dialect=dialect))
+            parts.append(t.dumps())
         elif isinstance(t, Variable):
             parts.append(str(t.name))
         elif isinstance(t, (BoundStateLambda, BoundStateDelay)):
@@ -2116,7 +2113,7 @@ def _dumps_term(term: "AST", dialect=UPLCDialect.Plutus) -> str:
             stack.append(")")
             stack.append(t.term)
         else:
-            parts.append(t.dumps(dialect=dialect))
+            parts.append(t.dumps())
     return "".join(parts)
 
 
@@ -2129,15 +2126,15 @@ class Program(AST):
     def eval(self, context, state):
         return self.term.eval(context, state)
 
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return _dumps_term(self, dialect)
+    def dumps(self) -> str:
+        return _dumps_term(self)
 
 
 @dataclass
 class Variable(AST):
     name: str
 
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
+    def dumps(self) -> str:
         return self.name
 
 
@@ -2158,8 +2155,8 @@ class BoundStateLambda(AST):
 
         return discharge_ast(self)
 
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return _dumps_term(self, dialect)
+    def dumps(self) -> str:
+        return _dumps_term(self)
 
     def ex_mem(self) -> int:
         return 1
@@ -2186,8 +2183,8 @@ class BoundStateDelay(AST):
 
         return discharge_ast(self)
 
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return _dumps_term(self, dialect)
+    def dumps(self) -> str:
+        return _dumps_term(self)
 
     def ex_mem(self) -> int:
         return 1
@@ -2206,8 +2203,8 @@ class Force(AST):
     term: AST
     _fields = ["term"]
 
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return _dumps_term(self, dialect)
+    def dumps(self) -> str:
+        return _dumps_term(self)
 
 
 @dataclass
@@ -2216,8 +2213,8 @@ class ForcedBuiltIn(AST):
     applied_forces: int
     bound_arguments: List[AST]
 
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return _dumps_term(self, dialect)
+    def dumps(self) -> str:
+        return _dumps_term(self)
 
     def ex_mem(self) -> int:
         return 1
@@ -2232,7 +2229,7 @@ class BuiltIn(ForcedBuiltIn):
 
 @dataclass
 class Error(AST):
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
+    def dumps(self) -> str:
         return f"(error)"
 
 
@@ -2242,8 +2239,8 @@ class Apply(AST):
     x: AST
     _fields = ["f", "x"]
 
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return _dumps_term(self, dialect)
+    def dumps(self) -> str:
+        return _dumps_term(self)
 
 
 @dataclass
@@ -2251,8 +2248,8 @@ class Constr(AST):
     tag: int
     fields: List[AST]
 
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return _dumps_term(self, dialect)
+    def dumps(self) -> str:
+        return _dumps_term(self)
 
     def ex_mem(self) -> int:
         # A ``VConstr`` value measures 1 (instance ExMemoryUsage (CekValue uni fun ann),
@@ -2289,8 +2286,8 @@ class Case(AST):
     scrutinee: AST
     branches: List[AST]
 
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return _dumps_term(self, dialect)
+    def dumps(self) -> str:
+        return _dumps_term(self)
 
     @property
     def _fields(self):

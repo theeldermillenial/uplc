@@ -217,19 +217,10 @@ class Parser:
                 raise SyntaxError(f"Builtin type {name} needs type arguments")
             raise SyntaxError(f"Unknown builtin type {name}")
 
-        @self.pg.production("constanttype : name CARET_OPEN constanttype CARET_CLOSE")
-        def constanttype(p):
-            # the Aiken dialect
-            name = p[0].value
-            if name == "list":
-                return ast.BuiltinList([], p[2])
-            if name == "array":
-                return ast.BuiltinArray([], p[2])
-            raise SyntaxError(f"Unknown builtin type {name}")
-
+        # Type applications (defaultUniApplication, PlutusCore/Parser/Type.hs,
+        # plutus-core 1.71.0.0): ``(list a)``, ``(array a)``, ``(pair a b)``.
         @self.pg.production("constanttype : PAREN_OPEN name constanttype PAREN_CLOSE")
         def constanttype(p):
-            # the Plutus dialect
             name = p[1].value
             if name == "list":
                 return ast.BuiltinList([], p[2])
@@ -238,20 +229,9 @@ class Parser:
             raise SyntaxError(f"Unknown builtin type {name}")
 
         @self.pg.production(
-            "constanttype : name CARET_OPEN constanttype COMMA constanttype CARET_CLOSE"
-        )
-        def constanttype(p):
-            # the Aiken dialect
-            name = p[0].value
-            if name == "pair":
-                return ast.BuiltinPair(p[2], p[4])
-            raise SyntaxError(f"Unknown builtin type {name}")
-
-        @self.pg.production(
             "constanttype : PAREN_OPEN name constanttype constanttype PAREN_CLOSE"
         )
         def constanttype(p):
-            # the Plutus dialect
             name = p[1].value
             if name == "pair":
                 return ast.BuiltinPair(p[2], p[3])
@@ -301,33 +281,39 @@ class Parser:
             assert p[0].value in ("True", "False"), f"Invalid boolean constant {p}"
             return p[0].value == "True"
 
-        @self.pg.production(
-            "constantvaluelist : nestedconstantvalue COMMA constantvaluelist "
-        )
-        def expression(p):
-            return [p[0]] + p[2]
-
-        @self.pg.production(
-            "constantvaluelist : nestedconstantvalue constantvaluelist "
-        )
-        def expression(p):
-            return [p[0]] + p[1]
-
+        # conList (PlutusCore/Parser/Builtin.hs, plutus-core 1.71.0.0):
+        # ``inBrackets (constantOf ExpectParensNo uniA `sepBy` symbol ",")``,
+        # so elements are comma-separated, with no trailing comma. List and
+        # array values (conArray) use it.
         @self.pg.production("constantvaluelist : BRACK_CLOSE ")
         def expression(p):
             return []
 
+        @self.pg.production(
+            "constantvaluelist : nestedconstantvalue constantvaluetail "
+        )
+        def expression(p):
+            return [p[0]] + p[1]
+
+        @self.pg.production("constantvaluetail : BRACK_CLOSE ")
+        def expression(p):
+            return []
+
+        @self.pg.production(
+            "constantvaluetail : COMMA nestedconstantvalue constantvaluetail "
+        )
+        def expression(p):
+            return [p[1]] + p[2]
+
         @self.pg.production("builtinvalue : BRACK_OPEN constantvaluelist")
         def expression(p):
-            # the Aiken dialect for pair and list values
-            # and the Plutus dialect for list values
             return p[1]
 
+        # conPair: ``inParens (a , b)``.
         @self.pg.production(
             "builtinvalue : PAREN_OPEN nestedconstantvalue COMMA nestedconstantvalue PAREN_CLOSE"
         )
         def expression(p):
-            # and the Plutus dialect for pairs
             return (p[1], p[3])
 
         @self.pg.production("constantvalue : PAREN_OPEN plutusvalue PAREN_CLOSE")
@@ -365,17 +351,22 @@ class Parser:
                 return PlutusMap(())
             raise ValueError(f"Invalid plutus constant {p[0]}")
 
-        @self.pg.production("plutusvaluelist : plutusvalue COMMA plutusvaluelist ")
-        def expression(p):
-            return [p[0]] + p[2]
-
-        @self.pg.production("plutusvaluelist : plutusvalue BRACK_CLOSE ")
-        def expression(p):
-            return [p[0]]
-
+        # The Data lists of conDataNoParens are conList too (sepBy ",").
         @self.pg.production("plutusvaluelist : BRACK_CLOSE ")
         def expression(p):
             return []
+
+        @self.pg.production("plutusvaluelist : plutusvalue plutusvaluetail ")
+        def expression(p):
+            return [p[0]] + p[1]
+
+        @self.pg.production("plutusvaluetail : BRACK_CLOSE ")
+        def expression(p):
+            return []
+
+        @self.pg.production("plutusvaluetail : COMMA plutusvalue plutusvaluetail ")
+        def expression(p):
+            return [p[1]] + p[2]
 
         @self.pg.production(
             "plutusvaluepair : PAREN_OPEN plutusvalue COMMA plutusvalue PAREN_CLOSE"
@@ -490,8 +481,7 @@ class LRParserImproved(rply.parser.LRParser):
 def wrap_builtin_type(typ: ast.Constant, val):
     """Hmmmmmmm wraps ...."""
     if isinstance(typ, ast.PlutusData):
-        if isinstance(val, bytes):
-            return ast.data_from_cbor(val)
+        # conData: only the Constr/Map/List/I/B syntax (no CBOR hex form).
         if isinstance(val, PlutusData):
             return val
         raise SyntaxError(f"Invalid plutus data constant {val}")
@@ -508,9 +498,9 @@ def wrap_builtin_type(typ: ast.Constant, val):
             [wrap_builtin_type(typ.sample_value, v) for v in val], typ.sample_value
         )
     if isinstance(typ, ast.BuiltinPair):
-        assert isinstance(val, tuple) or isinstance(
-            val, list
-        ), f"Expected tuple but found {type(val)}"
+        # conPair: a pair value is ``(a, b)``; ``[a, b]`` is not a pair.
+        if not isinstance(val, tuple):
+            raise SyntaxError(f"Expected a pair value (a, b) but found {val!r}")
         return ast.BuiltinPair(
             wrap_builtin_type(typ.l_value, val[0]),
             wrap_builtin_type(typ.r_value, val[1]),

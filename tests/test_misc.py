@@ -1537,7 +1537,7 @@ class MiscTest(unittest.TestCase):
             """
 (program
   1.0.0
-  [ [ [ (force (delay [(lam i_0 (con integer 2)) (con bytestring #02)])) (builtin addInteger) ] (error) ] (con pair<list<integer>,unit> [[],()]) ]
+  [ [ [ (force (delay [(lam i_0 (con integer 2)) (con bytestring #02)])) (builtin addInteger) ] (error) ] (con (pair (list integer) unit) ([], ())) ]
 )
         """
         )
@@ -2049,11 +2049,13 @@ class MiscTest(unittest.TestCase):
         p_array = parse(program_array)
         self.assertEqual(p_list.term.values, p_array.term.values)
 
-    def test_array_type_keyword_aiken_dialect(self):
-        """Test 'array' works in Aiken dialect (caret notation)."""
-        program = "(program 1.0.0 (con array<integer> [1, 2]))"
-        p = parse(program)
-        self.assertEqual(len(p.term.values), 2)
+    def test_array_type_caret_notation_rejected(self):
+        """``array<integer>`` is not plutus-core syntax: types are applied in
+        parentheses (``defaultUniApplication``, PlutusCore/Parser/Type.hs).
+        The Haskell verdicts for this and the other non-plutus forms are in
+        tests/test_textual_syntax.py."""
+        with self.assertRaises(SyntaxError):
+            parse("(program 1.1.0 (con array<integer> [1, 2]))")
 
     def test_strict_mode_trailing_data(self):
         """Test that strict=True rejects programs with trailing bytes.
@@ -2270,16 +2272,15 @@ class TestParserTypeKeywords(unittest.TestCase):
     array, pair, data, bls12_381_G1_element, bls12_381_G2_element,
     bls12_381_mlresult, value.
 
-    'array' is a valid alias for 'list' in the Haskell parser.
+    'array' is its own type (``Strict.Vector``), not an alias for 'list'.
     'boolean' is NOT valid — only 'bool' is accepted.
     """
 
     def test_parse_array_alias(self):
-        """'array' accepted as alias for 'list' per Haskell defaultUni."""
+        """'array' is a type keyword of Haskell's defaultUni."""
         from uplc.tools import parse
 
-        # Aiken dialect: array<integer>
-        prog = parse("(program 1.0.0 (con (list integer) []))")
+        prog = parse("(program 1.1.0 (con (array integer) []))")
         self.assertIsNotNone(prog)
 
     def test_boolean_is_not_valid(self):

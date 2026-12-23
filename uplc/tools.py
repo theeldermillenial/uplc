@@ -210,9 +210,11 @@ def eval(
 
 def dumps(u: AST, dialect=UPLCDialect.Plutus):
     """
-    Print the AST as UPLC code
+    Print the AST as UPLC code, in plutus-core's textual syntax
+    (the only :class:`UPLCDialect`; any other value raises ``ValueError``).
     """
-    return u.dumps(dialect)
+    UPLCDialect(dialect)
+    return u.dumps()
 
 
 def compile(
@@ -230,7 +232,7 @@ def compile(
     ]:
         x = step.visit(x)
     prev_dump = None
-    new_dump = x.dumps(UPLCDialect.Plutus)
+    new_dump = x.dumps()
     while prev_dump != new_dump:
         for step in [
             (
@@ -261,7 +263,7 @@ def compile(
         ]:
             x = step.visit(x)
         prev_dump = new_dump
-        new_dump = x.dumps(UPLCDialect.Plutus)
+        new_dump = x.dumps()
     # post-processing: ensure that the output has unique variable names (and minimal)
     for step in [
         UniqueVariableTransformer() if config.unique_variable_names else NoOp(),
