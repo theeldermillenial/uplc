@@ -244,16 +244,22 @@ the readable view (what `show` uses).
 
 **Reachable from the ledger path: the method is, but the ledger never calls
 it.** cardano-ledger quotes `show e` (`explainPlutusEvaluationError`,
-cardano-ledger-core Plutus/Evaluate.hs:406-419), and `show` is exact: 82
-programs match character for character in
-`tests/test_cek_error_show.py`. A node must use `str()` or `.show()`, never
-`.pretty()`.
+cardano-ledger-core Plutus/Evaluate.hs:406-419). `show` matches Haskell
+character for character on the 82 programs of
+`cek_error_show_1.71.0.0.golden.json` (`tests/test_cek_error_show.py`). That
+golden was recorded with `uplc evaluate -i <textual .uplc>`, so its causes
+print variables as `Name`s with uniques (`f-0`). The ledger path prints them
+as `NamedDeBruijn`s (`i!<index>`), which no Haskell golden pins yet; see
+entry 12. A node must use `str()` or `.show()`, never `.pretty()`.
 
 ## 9. Builtin failure logs are not emitted in `Verbose` mode
 
-**Haskell reference:** Cek/Internal.hs:1071-1072. When a builtin fails with
+**Haskell reference:** Cek/Internal.hs:1068-1072. When a builtin fails with
 `BuiltinFailure logs err`, the machine first emits `logs` (the builtin's
-`fail` messages) through the emitter, then fails.
+`fail` messages) through the emitter, then fails. It also emits `logs` on
+`BuiltinSuccessWithLogs` (:1068-1070), but no plutus-core 1.71.0.0 builtin
+returns that result (only Ck.hs and the transforms construct it), so nothing
+observable differs there.
 
 **uplc entry point:** `evaluate_script_*` with `VerboseMode.Verbose`. The
 machine collects `trace` output only.
@@ -294,7 +300,10 @@ the text of a deeply nested cause grows quadratically with its depth. In
 cardano-ledger the text is a lazy field (`ScriptFailure`'s
 `scriptFailureMessage`, Plutus/Evaluate.hs:146-149). It is built only when
 something consumes it, such as the encoder of a rejected transaction's
-`ApplyTxErr`. Block validation never forces it.
+`ApplyTxErr`. Block validation never forces it. On the N2N transaction
+path, the mempool forces it only when tracing asks for it:
+`TraceMempoolRejectedTx` adds `err` at `DDetailed` and above
+(ouroboros-consensus tracing/Ouroboros/Consensus/Tracing/Consensus.hs:1197-1201).
 
 **uplc entry point:** `EvaluationError.show()` / `str()`. The text is the
 same as Haskell's (the `deep_*` goldens pin the layout of deep nesting). It
@@ -312,8 +321,9 @@ lambda as the cause.
 | 20,000 | 10,010 | 0.0075 s | 0.44 s | 600 M characters |
 
 A node must never render the text on the block-validation path or on the
-N2N transaction path, where Haskell never forces it. It renders the text only
-when it encodes the text for a client.
+N2N transaction path, where Haskell does not force it at the default trace
+detail. It renders the text only when it encodes the text for a client (or,
+like Haskell, for a detailed mempool trace, if one is ever added).
 
 ## 12. Printer: unported parts and the limits of the evidence
 
@@ -330,6 +340,21 @@ against Haskell on:
   past 80 columns, deep nesting and `case` on builtins;
 * the 47 batch-6 builtin texts;
 * deep results up to depth 5,000.
+
+All of these goldens print variables as `Name`s with uniques (`f-0`),
+because they were recorded from textual programs (`uplc evaluate -i`,
+`tests/oracle/record_cek_error_show.py`). The ledger path decodes flat
+scripts, so its causes print variables as `NamedDeBruijn`s, `i!<index>`
+(`_NamedDeBruijn` in `uplc/pretty/readable.py`). That form follows
+Haskell's `PrettyBy config NamedDeBruijn` (plutus-core
+PlutusCore/DeBruijn/Internal.hs:162-165, `toPrintedName txt <> "!" <> ix`,
+with the `fakeNameDeBruijn` name `i`), but no recorded Haskell golden
+contains it (`grep 'i!' tests/golden/*.json` finds nothing). It is asserted
+only by this fork's own tests (`test_ledger_api_eval.py`,
+`test_ledger_path_divergences.py`, `test_cek_error_show.py`) and by the
+hand check of four free-variable cases during the PR #18 review. The
+ledger path's variable naming is therefore not golden-pinned until
+`tests/golden/ledger_api_1.71.0.0.golden.json` is recorded.
 
 No difference is known. Inputs outside that coverage are untested, not
 known to agree.
