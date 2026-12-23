@@ -228,7 +228,7 @@ client only inside a `PlutusFailure`, through `CodecError`
 (`withRunnablePlutusWithContext`, cardano-ledger-core
 Cardano/Ledger/Plutus/Evaluate.hs:169-172). From Babbage on, a malformed
 script is a phase-1 failure first: `validateScriptsWellFormed`
-(cardano-ledger Babbage/Rules/Utxow.hs:248) fails with
+(cardano-ledger Babbage/Rules/Utxow.hs:249) fails with
 `MalformedScriptWitnesses` or `MalformedReferenceScripts`, which carry script
 hashes and no text. Even where the text is reachable, Haskell's text cannot
 be matched byte for byte, because it contains pointers. The golden test
