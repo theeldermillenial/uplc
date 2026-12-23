@@ -17,22 +17,50 @@ Then run
 pip install uplc
 ```
 
-### Secp256k1
+### Crypto libraries (required)
 
-If you want to use the builtin functions for verification of ECDSA and Schnorr signatures,
-follow the instructions to install `libsecp256k1` with schnorr support enabled. We provide a script to do this for you on Linux and MacOS.
+The signature-verification and BLS12-381 builtins need native libraries, and
+`import uplc` fails with `uplc.crypto_libs.CryptoLibraryError` when one is
+missing or unusable. A missing library never shows up later as a failed
+script. This mirrors plutus-core's default `with-crypto` build, which links
+the libraries, as cardano-node does.
+
+| Library | Used for | Version cardano-node 11.2.4 links | How uplc gets it |
+|---|---|---|---|
+| libsecp256k1 | ECDSA and Schnorr (secp256k1) | 0.3.2 (`bitcoin-core/secp256k1` tag `v0.3.2`, commit `acf5c55a`; iohk-nix `cea7b9b1`) | system library, through `python-secp256k1-cardano` |
+| blst | BLS12-381 | 0.3.15 | `pyblst` (bundles its own blst: pyblst 0.3.14 has blst 0.3.16) |
+| libsodium | Ed25519 | IOG fork `input-output-hk/libsodium@dbb48cce` | `pynacl` (bundles its own libsodium) |
+
+`python-secp256k1-cardano`, `pyblst` and `pynacl` are dependencies of uplc.
+libsecp256k1 is not: install it yourself. `install_secp256k1.sh` builds and
+installs the pinned 0.3.2 with the configure flags iohk-nix uses
+(`PREFIX` sets the prefix, default `/usr/local`):
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/OpShin/uplc/refs/heads/master/install_secp256k1.sh | bash
+bash install_secp256k1.sh
 ```
 
-
-This makes sure that the exact same version is used that is used in the `cardano-node`.
-Then, install the python bindings for `secp256k1` with
+The library is loaded from the path in `PYSECP_SO`, or else from the default
+library search path (`ctypes.util.find_library("secp256k1")`). Nothing
+auto-detects other locations: if the library is elsewhere (for example
+Homebrew's `/opt/homebrew/lib` on macOS), set `PYSECP_SO`:
 
 ```bash
-pip install python-secp256k1-cardano
+export PYSECP_SO=/usr/local/lib/libsecp256k1.dylib   # or .so on Linux
 ```
+
+The import checks that the library has the extrakeys and schnorrsig modules
+and the 0.2.0+ API. It cannot read the library version, so matching 0.3.2 is
+up to you; `uplc.crypto_libs.SECP256K1_PATH` tells you which file was loaded.
+
+**Opt-out for tooling only.** `UPLC_WITHOUT_CRYPTO=1` (set before the import)
+mirrors a `-with-crypto` build of plutus-core: uplc imports without
+libsecp256k1 or pyblst, the hashes still work, and the signature and BLS12-381
+builtins raise `uplc.crypto_libs.CryptoDisabledError` when evaluated. That error
+derives from `BaseException`, so it escapes the evaluation instead of becoming a
+script failure. Use it only to parse, print or build scripts. **A node, or
+anything that decides whether a script passes, must never set it**; check
+`uplc.crypto_libs.CRYPTO_DISABLED` is `False`.
 
 ## Usage
 
@@ -96,7 +124,8 @@ configuration.
 
 ## Running tests
 
-To run the testsuite of UPLC, use `pytest`.
+To run the testsuite of UPLC, use `pytest`. The crypto libraries must load (see
+above); set `PYSECP_SO` if libsecp256k1 is not on the default search path.
 ```
 pytest
 ```

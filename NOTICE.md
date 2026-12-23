@@ -29,11 +29,14 @@ repository come from other projects, under the terms listed here.
   `tests/golden/flat_mutations.golden.json`,
   `tests/golden/batch6_builtins.golden.json`,
   `tests/golden/value_array_constants.golden.json`,
-  `tests/golden/semantics_variants.golden.json` and
-  `tests/golden/corpus_variants.golden.json` record the outputs of the
-  plutus 1.71.0.0 `uplc` executable on the inputs those tests build (for the
-  last one, the conformance corpus above evaluated under semantics variants
-  A to F).
+  `tests/golden/semantics_variants.golden.json`,
+  `tests/golden/corpus_variants.golden.json` and
+  `tests/golden/crypto_boundaries.golden.json` record the outputs of the
+  plutus 1.71.0.0 `uplc` executable on the inputs those tests build (for
+  `corpus_variants`, the conformance corpus above evaluated under semantics
+  variants A to F). The keys, messages and signatures in
+  `tests/oracle/crypto_boundary_cases.py` are taken from, or derived from, the
+  conformance corpus's `test-vector-01` cases.
 
 ## Plutus cost models (Apache-2.0)
 
