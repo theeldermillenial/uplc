@@ -130,6 +130,13 @@ and `uplc.ledger_api.eval.evaluate_script_restricting` / `evaluate_script_counti
 They return `(logs, budget-or-EvaluationError)`; `str()` of an `EvaluationError`
 is Haskell's `show`, the text a node puts into a `PlutusFailure`.
 
+These entry points are the only ones that promise the ledger's behaviour. The
+`eval` example above, `unflatten` without a ledger language and the command
+line are general tooling, and they are stricter or looser than Haskell in
+places. [`docs/divergences.md`](docs/divergences.md) lists every known
+difference from plutus 1.71.0.0, and for each one whether the ledger path can
+reach it. A node must call only the ledger entry points.
+
 Costing follows plutus-core 1.71.0.0: argument sizes are the `memoryUsage`
 streams of `ExMemoryUsage` (pairs measure `maxBound`, values that are not
 constants measure 1), costing functions use saturating `SatInt` arithmetic
@@ -167,8 +174,10 @@ of becoming a script failure. A builtin's arguments are unlifted left to right
 before it is costed, as in Haskell: the first argument of the wrong type is a
 structural `UnliftingMachineError`, the first one out of the bounds of its
 Haskell type (`Int`, `Word8`, `Word64`) an operational `CekEvaluationFailure`. A program with a
-free variable fails with `FreeVariableError` before evaluation (the ledger's
-scope check), with zero cost. The result term is discharged when
+free variable anywhere in it fails with `FreeVariableError` before evaluation,
+with zero cost. That is what the `uplc` executable's `deBruijnTerm` does for a
+named program. The ledger's `checkScope` is narrower (it does not look into
+`constr` fields or `case` branches); `uplc.ledger_api.eval` follows it. The result term is discharged when
 `result` is first read; `value` holds the machine value.
 
 ## Running tests
