@@ -40,6 +40,10 @@ repository come from other projects, under the terms listed here.
   semantics variants A to F). The keys, messages and signatures in
   `tests/oracle/crypto_boundary_cases.py` are taken from, or derived from, the
   conformance corpus's `test-vector-01` cases.
+* `tests/golden/corpus_error_classes.golden.json` and
+  `tests/golden/deep_terms.golden.json` record the plutus 1.71.0.0 `uplc
+  evaluate` error, result and budget for the conformance corpus's failing
+  cases and for the deep programs of `tests/oracle/deep_term_cases.py`.
 
 ## Plutus cost models (Apache-2.0)
 

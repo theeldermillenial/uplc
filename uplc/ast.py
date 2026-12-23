@@ -86,77 +86,6 @@ class UPLCDialect(enum.Enum):
     Plutus = "plutus"
 
 
-class Context:
-    pass
-
-
-@dataclass
-class FrameApplyFun(Context):
-    fun: Any
-    ctx: Context
-
-
-@dataclass
-class FrameApplyArg(Context):
-    env: frozendict.frozendict
-    term: "AST"
-    ctx: Context
-
-
-@dataclass
-class FrameApplyFunArg(Context):
-    arg: Any
-    ctx: Context
-
-
-@dataclass
-class FrameForce(Context):
-    ctx: Context
-
-
-@dataclass
-class NoFrame(Context):
-    pass
-
-
-@dataclass
-class FrameConstr(Context):
-    env: frozendict.frozendict
-    tag: int
-    fields: List["AST"]
-    resolved_fields: List["AST"]
-    ctx: Context
-
-
-@dataclass
-class FrameCases(Context):
-    env: frozendict.frozendict
-    branches: List["AST"]
-    ctx: Context
-
-
-class Step:
-    pass
-
-
-@dataclass
-class Return:
-    context: Context
-    value: Any
-
-
-@dataclass
-class Compute:
-    ctx: Context
-    env: frozendict.frozendict
-    term: "AST"
-
-
-@dataclass
-class Done:
-    term: "AST"
-
-
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -322,7 +251,7 @@ class BuiltinByteString(Constant):
         if isinstance(item, BuiltinInteger):
             # indexByteString: ``BS.indexMaybe``, fails outside [0, length).
             if not 0 <= item.value < len(self.value):
-                raise RuntimeError("Index out of bounds")
+                raise BuiltinEvaluationFailure("Index out of bounds")
             return BuiltinInteger(self.value[item.value])
         raise NotImplementedError()
 
@@ -662,7 +591,7 @@ class PlutusList(PlutusData):
         return {"list": [v.to_json() for v in self.value]}
 
     def plutus_valuestring(self):
-        return f"List [{', '.join(x.plutus_valuestring() for x in self.value)}]"
+        return _data_valuestring(self)
 
     def d_ex_mem(self) -> int:
         return sum(v.ex_mem() for v in self.value)
@@ -714,11 +643,7 @@ class PlutusMap(PlutusData):
         return {"map": [{"k": k.to_json(), "v": v.to_json()} for k, v in self.items()]}
 
     def plutus_valuestring(self):
-        recursive_val_strings = (
-            f"({x.plutus_valuestring()}, {y.plutus_valuestring()})"
-            for x, y in self.items()
-        )
-        return f"Map [{', '.join(recursive_val_strings)}]"
+        return _data_valuestring(self)
 
     def d_ex_mem(self) -> int:
         return sum(v.ex_mem() + k.ex_mem() for k, v in self.items())
@@ -751,10 +676,58 @@ class PlutusConstr(PlutusData):
         }
 
     def plutus_valuestring(self):
-        return f"Constr {self.constructor} [{', '.join(x.plutus_valuestring() for x in self.fields)}]"
+        return _data_valuestring(self)
 
     def d_ex_mem(self) -> int:
         return sum(v.ex_mem() for v in self.fields)
+
+
+def _push_separated(stack: list, items, close: str) -> None:
+    """Schedule ``items`` joined by ``", "`` and then ``close``."""
+    stack.append(close)
+    for i in range(len(items) - 1, -1, -1):
+        stack.append(items[i])
+        if i:
+            stack.append(", ")
+
+
+def _data_valuestring(d: PlutusData) -> str:
+    """The textual form of a ``Data`` value, without recursion (any depth)."""
+    parts: List[str] = []
+    stack: list = [d]
+    while stack:
+        t = stack.pop()
+        if type(t) is str:
+            parts.append(t)
+        elif isinstance(t, PlutusList):
+            parts.append("List [")
+            _push_separated(stack, t.value, "]")
+        elif isinstance(t, PlutusConstr):
+            parts.append(f"Constr {t.constructor} [")
+            _push_separated(stack, t.fields, "]")
+        elif isinstance(t, PlutusMap):
+            parts.append("Map [")
+            pairs = []
+            for k, v in t.items():
+                pairs.append(_MapPair(k, v))
+            _push_separated(stack, pairs, "]")
+        elif isinstance(t, _MapPair):
+            parts.append("(")
+            stack.append(")")
+            stack.append(t.value)
+            stack.append(", ")
+            stack.append(t.key)
+        else:
+            parts.append(t.plutus_valuestring())
+    return "".join(parts)
+
+
+class _MapPair:
+    __slots__ = ("key", "value")
+
+    def __init__(self, key, value):
+        self.key = key
+        self.value = value
 
 
 def _int_to_bytes(x: int):
@@ -1085,8 +1058,29 @@ class BuiltInFun(Enum):
     DropPolicies = 105
 
 
+def show_int(n: int) -> str:
+    """Decimal text of ``n`` for an error message, whatever ``sys.set_int_max_str_digits`` is.
+
+    This module lifts Python's limit on integer-to-text conversion at import
+    (above). A host process may lower it again; an error message must then
+    still be built, so a failing script stays a script failure.
+    """
+    try:
+        return str(n)
+    except ValueError:
+        return f"<integer of {n.bit_length()} bits>"
+
+
 class BuiltinTypeError(RuntimeError):
     """A builtin argument is not of the type its denotation unlifts (an evaluation failure)."""
+
+
+class BuiltinEvaluationFailure(RuntimeError):
+    """A builtin denotation failed (``BuiltinFailure``, PlutusCore/Builtin/Result.hs).
+
+    The machine turns it into an operational ``CekEvaluationFailure``
+    (``builtinErrorToEvaluationError BuiltinEvaluationFailure``, Cek/Internal.hs:522-523).
+    """
 
 
 def typechecked(*typs):
@@ -1102,7 +1096,7 @@ def typechecked(*typs):
             for i, (arg, typ) in enumerate(zip(args, typs)):
                 if not isinstance(arg, typ):
                     raise BuiltinTypeError(
-                        f"Argument {i} has invalid type, expected type {typ} got {type(arg)} ({arg})"
+                        f"Argument {i} has invalid type, expected type {typ.__name__} got {type(arg).__name__}"
                     )
 
         # The machine reads a denotation's arity from ``__code__.co_argcount``,
@@ -1145,6 +1139,12 @@ def typechecked(*typs):
 
         else:
             raise NotImplementedError("Too many arguments")
+        # The machine unlifts the arguments to these types before costing the
+        # application, as Haskell unlifts every argument before it spends the
+        # builtin's cost (PlutusCore/Builtin/Meaning.hs:242-260), except where
+        # ``uplc.builtin_semantics._UNLIFT_TYPES`` gives the Haskell type
+        # (``SomeConstant`` arguments, lists of a concrete element type).
+        wrapped_fun.arg_types = typs
         return wrapped_fun
 
     return typecheck_decorator
@@ -1178,9 +1178,13 @@ def verify_ed25519(pk: BuiltinByteString, m: BuiltinByteString, s: BuiltinByteSt
     fails the builtin. libsodium's verification then decides True or False.
     """
     if len(pk.value) != 32:
-        raise RuntimeError("Ed25519 signature verification: Invalid verification key.")
+        raise BuiltinEvaluationFailure(
+            "Ed25519 signature verification: Invalid verification key."
+        )
     if len(s.value) != 64:
-        raise RuntimeError("Ed25519 signature verification: Invalid signature.")
+        raise BuiltinEvaluationFailure(
+            "Ed25519 signature verification: Invalid signature."
+        )
     try:
         nacl.bindings.crypto_sign_open(s.value + m.value, pk.value)
         return BuiltinBool(True)
@@ -1197,7 +1201,7 @@ def _secp256k1_parse(parse, data: bytes, loc: str, what: str):
     try:
         return parse(data)
     except pysecp256k1.Libsecp256k1Exception as e:
-        raise RuntimeError(f"{loc}: {what}") from e
+        raise BuiltinEvaluationFailure(f"{loc}: {what}") from e
 
 
 _ECDSA_LOC = "ECDSA SECP256k1 signature verification"
@@ -1226,12 +1230,12 @@ def verify_ecdsa_secp256k1(
     """
     _crypto.require_secp256k1("verifyEcdsaSecp256k1Signature")
     if len(pk.value) != 33:
-        raise RuntimeError(f"{_ECDSA_LOC}: Invalid verification key.")
+        raise BuiltinEvaluationFailure(f"{_ECDSA_LOC}: Invalid verification key.")
     pubkey = _secp256k1_parse(
         pysecp256k1.ec_pubkey_parse, pk.value, _ECDSA_LOC, "Invalid verification key."
     )
     if len(s.value) != 64:
-        raise RuntimeError(f"{_ECDSA_LOC}: Invalid signature.")
+        raise BuiltinEvaluationFailure(f"{_ECDSA_LOC}: Invalid signature.")
     sig = _secp256k1_parse(
         pysecp256k1.ecdsa_signature_parse_compact,
         s.value,
@@ -1239,7 +1243,7 @@ def verify_ecdsa_secp256k1(
         "Invalid signature.",
     )
     if len(m.value) != 32:
-        raise RuntimeError(f"{_ECDSA_LOC}: Invalid message hash.")
+        raise BuiltinEvaluationFailure(f"{_ECDSA_LOC}: Invalid message hash.")
     return BuiltinBool(pysecp256k1.ecdsa_verify(sig, pubkey, m.value))
 
 
@@ -1261,7 +1265,7 @@ def verify_schnorr_secp256k1(
     """
     _crypto.require_secp256k1("verifySchnorrSecp256k1Signature")
     if len(pk.value) != 32:
-        raise RuntimeError(f"{_SCHNORR_LOC}: Invalid verification key.")
+        raise BuiltinEvaluationFailure(f"{_SCHNORR_LOC}: Invalid verification key.")
     pubkey = _secp256k1_parse(
         _crypto.extrakeys.xonly_pubkey_parse,
         pk.value,
@@ -1269,7 +1273,7 @@ def verify_schnorr_secp256k1(
         "Invalid verification key.",
     )
     if len(s.value) != 64:
-        raise RuntimeError(f"{_SCHNORR_LOC}: Invalid signature.")
+        raise BuiltinEvaluationFailure(f"{_SCHNORR_LOC}: Invalid signature.")
     return BuiltinBool(schnorrsig.schnorrsig_verify(s.value, m.value, pubkey))
 
 
@@ -1285,7 +1289,7 @@ def _bls_uncompress(element_type, blst_class, size: int, op: str):
     def uncompress(x: BuiltinByteString):
         _crypto.require_bls12_381(op)
         if len(x.value) != size:
-            raise RuntimeError(f"{op}: BLST_BAD_ENCODING")
+            raise BuiltinEvaluationFailure(f"{op}: BLST_BAD_ENCODING")
         return element_type(blst_class.uncompress(x.value))
 
     return uncompress
@@ -1300,7 +1304,7 @@ def _bls_hash_to_group(element_type, blst_class, op: str):
     def hash_to_group(msg: BuiltinByteString, dst: BuiltinByteString):
         _crypto.require_bls12_381(op)
         if len(dst.value) > 255:
-            raise RuntimeError(f"{op}: HashToCurveDstTooBig")
+            raise BuiltinEvaluationFailure(f"{op}: HashToCurveDstTooBig")
         return element_type(blst_class.hash_to_group(msg.value, dst.value))
 
     return hash_to_group
@@ -1313,7 +1317,7 @@ def _quot(a, b):
 @typechecked(BuiltinList)
 def _TailList(xs: BuiltinList):
     if xs.values == []:
-        raise RuntimeError("Can not tailList on an empty list")
+        raise BuiltinEvaluationFailure("Can not tailList on an empty list")
     return xs[1:]
 
 
@@ -1350,10 +1354,10 @@ def _int_to_bytestring_endianness(
 ):
     width = width.value
     if not 0 <= width <= 8192:
-        raise RuntimeError(f"Invalid width {width} (0 <= w < 8192)")
+        raise BuiltinEvaluationFailure(f"Invalid width {width} (0 <= w < 8192)")
     integer = integer.value
     if not 0 <= integer < 256**8192:
-        raise RuntimeError(
+        raise BuiltinEvaluationFailure(
             f"Too large value to convert {integer} (0 <= integer < 256**8192)"
         )
     if width == 0:
@@ -1441,7 +1445,7 @@ def _read_bit(bytestring: BuiltinByteString, pos: BuiltinInteger):
     bits = bitarray.bitarray()
     bits.frombytes(bytestring.value)
     if not 0 <= pos.value < len(bits):
-        raise RuntimeError("Invalid index")
+        raise BuiltinEvaluationFailure("Invalid index")
     return BuiltinBool(bool(bits[len(bits) - pos.value - 1]))
 
 
@@ -1453,18 +1457,20 @@ def _write_bits(bytestring: BuiltinByteString, poss: BuiltinList, val: BuiltinBo
     bits.frombytes(bytestring.value)
     for i, pos in enumerate(poss.values):
         if not 0 <= pos.value < len(bits):
-            raise RuntimeError(f"{i}th index invalid: {pos.value}")
+            raise BuiltinEvaluationFailure(
+                f"{i}th index invalid: {show_int(pos.value)}"
+            )
         bits[len(bits) - pos.value - 1] = val.value
     return BuiltinByteString(bits.tobytes())
 
 
 def _replicate_bytes(length: BuiltinInteger, val: BuiltinInteger):
     if not 0 <= length.value <= 8192:
-        raise RuntimeError(
+        raise BuiltinEvaluationFailure(
             "Invalid length of requested bytestring (must be between 0 and 8192)"
         )
     if not 0 <= val.value <= 255:
-        raise RuntimeError(
+        raise BuiltinEvaluationFailure(
             "Invalid byte value to fill into bytestring (must be between 0 and 255)"
         )
     return BuiltinByteString(bytes([val.value] * length.value))
@@ -1493,7 +1499,9 @@ _MSM_SCALAR_MAX = 2**4095 - 1
 def _unlift_int(i: BuiltinInteger) -> int:
     """Unlift an ``Integer`` constant to ``Int``: fails outside the Int64 range."""
     if not _INT64_MIN <= i.value <= _INT64_MAX:
-        raise RuntimeError(f"Integer {i.value} does not fit in an Int")
+        raise BuiltinEvaluationFailure(
+            f"Integer {show_int(i.value)} does not fit in an Int"
+        )
     return i.value
 
 
@@ -1502,20 +1510,22 @@ def _exp_mod_integer(b: BuiltinInteger, e: BuiltinInteger, m: BuiltinInteger):
     """``expModInteger`` (Builtins.hs:2332-2345) and ``expMod`` (Crypto/ExpMod.hs:17-35)."""
     b, e, m = b.value, e.value, m.value
     if m < 0:
-        raise RuntimeError("expModInteger: negative modulus")
+        raise BuiltinEvaluationFailure("expModInteger: negative modulus")
     if m <= 0 or m > _EXP_MOD_MAX:
-        raise RuntimeError("expMod: invalid modulus")
+        raise BuiltinEvaluationFailure("expMod: invalid modulus")
     if m == 1:
         return BuiltinInteger(0)
     if b == 0 and e < 0:
-        raise RuntimeError(f"expMod: 0 is not invertible modulo {m}")
+        raise BuiltinEvaluationFailure(f"expMod: 0 is not invertible modulo {m}")
     if not (_EXP_MOD_MIN <= b <= _EXP_MOD_MAX and _EXP_MOD_MIN <= e <= _EXP_MOD_MAX):
-        raise RuntimeError("expMod: out of bounds")
+        raise BuiltinEvaluationFailure("expMod: out of bounds")
     try:
         # integerPowMod#: b^e mod m in [0, m); a negative e inverts b first.
         return BuiltinInteger(pow(b, e, m))
     except ValueError:
-        raise RuntimeError(f"expMod: {b} is not invertible modulo {m}") from None
+        raise BuiltinEvaluationFailure(
+            f"expMod: {b} is not invertible modulo {m}"
+        ) from None
 
 
 @typechecked(BuiltinInteger, BuiltinList)
@@ -1544,7 +1554,7 @@ def _index_array(xs: BuiltinArray, i: BuiltinInteger):
     """``indexArray`` (Builtins.hs:2413-2427): ``vec !? n``; out of bounds fails."""
     n = _unlift_int(i)
     if not 0 <= n < len(xs.values):
-        raise RuntimeError("Array index out of bounds")
+        raise BuiltinEvaluationFailure("Array index out of bounds")
     return xs.values[n]
 
 
@@ -1559,12 +1569,14 @@ def _multi_scalar_mul(point_cls, zero, name):
     @typechecked(BuiltinList, BuiltinList)
     def msm(scalars: BuiltinList, points: BuiltinList):
         if not isinstance(scalars.sample_value, BuiltinInteger):
-            raise RuntimeError(f"{name}: expected a list of integers")
+            raise BuiltinTypeError(f"{name}: expected a list of integers")
         if not isinstance(points.sample_value, point_cls):
-            raise RuntimeError(f"{name}: expected a list of {point_cls.__name__}")
+            raise BuiltinTypeError(f"{name}: expected a list of {point_cls.__name__}")
         for s in scalars.values:
             if not _MSM_SCALAR_MIN <= s.value <= _MSM_SCALAR_MAX:
-                raise RuntimeError(f"Scalar exceeds 512-byte bound for {name}")
+                raise BuiltinEvaluationFailure(
+                    f"Scalar exceeds 512-byte bound for {name}"
+                )
         acc = zero()
         for s, p in zip(scalars.values, points.values):
             acc = acc + p.value.scalar_mul(s.value)
@@ -1607,7 +1619,7 @@ def _value_data(v: BuiltinValue):
     fails above ``valueDataMaxSize`` entries.
     """
     if _value.total_size(v.entries) > _value.VALUE_DATA_MAX_SIZE:
-        raise RuntimeError(
+        raise BuiltinEvaluationFailure(
             f"valueData: maximum input size ({_value.VALUE_DATA_MAX_SIZE}) exceeded"
         )
     return PlutusMap(
@@ -1634,21 +1646,21 @@ def _un_value_data(d: PlutusData):
 
     def un_map(x):
         if not isinstance(x, PlutusMap):
-            raise RuntimeError("unValueData: non-Map constructor")
+            raise BuiltinEvaluationFailure("unValueData: non-Map constructor")
         return list(x.value)
 
     def un_b(x):
         if not isinstance(x, PlutusByteString):
-            raise RuntimeError("unValueData: non-B constructor")
+            raise BuiltinEvaluationFailure("unValueData: non-B constructor")
         if not _value.is_key(x.value):
-            raise RuntimeError(f"unValueData: invalid key: {list(x.value)}")
+            raise BuiltinEvaluationFailure(f"unValueData: invalid key: {list(x.value)}")
         return x.value
 
     def un_q(x):
         if not isinstance(x, PlutusInteger):
-            raise RuntimeError("unValueData: non-I constructor")
+            raise BuiltinEvaluationFailure("unValueData: non-I constructor")
         if not _value.is_quantity(x.value):
-            raise RuntimeError("unValueData: invalid quantity")
+            raise BuiltinEvaluationFailure("unValueData: invalid quantity")
         return x.value
 
     outer = [
@@ -1658,7 +1670,7 @@ def _un_value_data(d: PlutusData):
     try:
         return BuiltinValue(_value.build_value_with("unValueData", outer).entries)
     except _value.ValueBuildError as e:
-        raise RuntimeError(str(e)) from None
+        raise BuiltinEvaluationFailure(str(e)) from None
 
 
 @typechecked(BuiltinInteger, BuiltinValue)
@@ -1681,7 +1693,7 @@ _POLICY_FILTER_MAX_SIZE = 8191
 def _list_of(xs: AST, typ, name: str) -> list:
     """Unlift a list constant whose element type is ``typ`` (fails on any other list type)."""
     if not isinstance(xs, BuiltinList) or not isinstance(xs.sample_value, typ):
-        raise RuntimeError(f"{name}: expected a list of {typ.__name__}")
+        raise BuiltinTypeError(f"{name}: expected a list of {typ.__name__}")
     return list(xs.values)
 
 
@@ -1691,15 +1703,17 @@ def _multi_index_array(xs: BuiltinArray, ixs: BuiltinList):
     The elements at the given indices, in order; at most 1024 indices, each in range.
     """
     if not isinstance(xs, BuiltinArray):
-        raise RuntimeError("multiIndexArray: expected an array")
+        raise BuiltinTypeError("multiIndexArray: expected an array")
     indices = _list_of(ixs, BuiltinInteger, "multiIndexArray")
     if len(indices) > _MULTI_INDEX_MAXIMUM_INDEX_COUNT:
-        raise RuntimeError("multiIndexArray: too many indices (maximum is 1024)")
+        raise BuiltinEvaluationFailure(
+            "multiIndexArray: too many indices (maximum is 1024)"
+        )
     out = []
     n = len(xs.values)
     for i in indices:
         if not 0 <= i.value < n:
-            raise RuntimeError("multiIndexArray: array index out of bounds")
+            raise BuiltinEvaluationFailure("multiIndexArray: array index out of bounds")
         out.append(xs.values[i.value])
     return BuiltinList(out, xs.sample_value)
 
@@ -1728,9 +1742,9 @@ def _policy_filter(keep: bool, name: str):
     def run(ps: BuiltinList, v: BuiltinValue):
         policies = _list_of(ps, BuiltinByteString, name)
         if not isinstance(v, BuiltinValue):
-            raise RuntimeError(f"{name}: expected a value")
+            raise BuiltinTypeError(f"{name}: expected a value")
         if len(v.entries) > _POLICY_FILTER_MAX_SIZE:
-            raise RuntimeError(
+            raise BuiltinEvaluationFailure(
                 f"{name}: maximum number of policies ({_POLICY_FILTER_MAX_SIZE}) exceeded"
             )
         wanted = {p.value for p in policies if _value.is_key(p.value)}
@@ -2030,6 +2044,82 @@ BuiltInFunForceMap.update(
 )
 
 
+def _dumps_term(term: "AST", dialect=UPLCDialect.Plutus) -> str:
+    """The textual form of a term, without recursion.
+
+    Every term node's ``dumps`` goes through here, so results of any depth
+    print (the readback of evaluation results). A closure that still carries
+    a captured state is discharged first.
+    """
+    parts: List[str] = []
+    stack: list = [term]
+    while stack:
+        t = stack.pop()
+        if type(t) is str:
+            parts.append(t)
+        elif isinstance(t, Constant):
+            parts.append(t.dumps(dialect=dialect))
+        elif isinstance(t, Variable):
+            parts.append(str(t.name))
+        elif isinstance(t, (BoundStateLambda, BoundStateDelay)):
+            if t.state:
+                stack.append(t.discharge())
+            elif isinstance(t, BoundStateLambda):
+                parts.append(f"(lam {t.var_name} ")
+                stack.append(")")
+                stack.append(t.term)
+            else:
+                parts.append("(delay ")
+                stack.append(")")
+                stack.append(t.term)
+        elif isinstance(t, Apply):
+            parts.append("[")
+            stack.append("]")
+            stack.append(t.x)
+            stack.append(" ")
+            stack.append(t.f)
+        elif isinstance(t, Force):
+            parts.append("(force ")
+            stack.append(")")
+            stack.append(t.term)
+        elif isinstance(t, ForcedBuiltIn):
+            args = t.bound_arguments
+            for _ in args:
+                parts.append("[")
+            parts.append("(force " * t.applied_forces)
+            parts.append(f"(builtin {t.builtin.name[0].lower()}{t.builtin.name[1:]})")
+            parts.append(")" * t.applied_forces)
+            for a in reversed(args):
+                stack.append("]")
+                stack.append(a)
+                stack.append(" ")
+        elif isinstance(t, Error):
+            parts.append("(error)")
+        elif isinstance(t, Constr):
+            parts.append(f"(constr {t.tag} ")
+            stack.append(")")
+            for i in range(len(t.fields) - 1, -1, -1):
+                stack.append(t.fields[i])
+                if i:
+                    stack.append(" ")
+        elif isinstance(t, Case):
+            parts.append("(case ")
+            stack.append(")")
+            if not t.branches:
+                stack.append(" ")
+            for b in reversed(t.branches):
+                stack.append(b)
+                stack.append(" ")
+            stack.append(t.scrutinee)
+        elif isinstance(t, Program):
+            parts.append(f"(program {'.'.join(str(x) for x in t.version)} ")
+            stack.append(")")
+            stack.append(t.term)
+        else:
+            parts.append(t.dumps(dialect=dialect))
+    return "".join(parts)
+
+
 @dataclass
 class Program(AST):
     version: typing.Tuple[int, int, int]
@@ -2040,7 +2130,7 @@ class Program(AST):
         return self.term.eval(context, state)
 
     def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return f"(program {'.'.join(str(x) for x in self.version)} {self.term.dumps(dialect=dialect)})"
+        return _dumps_term(self, dialect)
 
 
 @dataclass
@@ -2059,23 +2149,17 @@ class BoundStateLambda(AST):
     _fields = ["term"]
 
     def discharge(self) -> "Lambda":
-        """Substitute captured state into the body, producing a plain Lambda.
+        """Substitute the captured state into the body, producing a plain Lambda.
 
-        Haskell ref: the CEK machine discharges the environment when
-        returning a closure as a final result. This substitutes each
-        bound variable in the state into the term body.
+        Haskell: ``dischargeCekValue`` (Cek/Internal.hs:654-698); iterative,
+        see :func:`uplc.machine.discharge_ast`.
         """
-        from .optimizer.pre_apply_args import Substitute
+        from .machine import discharge_ast
 
-        body = self.term
-        for var_name, value in self.state.items():
-            body = Substitute(var_name, value).visit(body)
-        return Lambda(self.var_name, body)
+        return discharge_ast(self)
 
     def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        if self.state:
-            return self.discharge().dumps(dialect=dialect)
-        return f"(lam {self.var_name} {self.term.dumps(dialect=dialect)})"
+        return _dumps_term(self, dialect)
 
     def ex_mem(self) -> int:
         return 1
@@ -2097,18 +2181,13 @@ class BoundStateDelay(AST):
     _fields = ["term"]
 
     def discharge(self) -> "Delay":
-        """Substitute captured state into the body, producing a plain Delay."""
-        from .optimizer.pre_apply_args import Substitute
+        """Substitute the captured state into the body, producing a plain Delay."""
+        from .machine import discharge_ast
 
-        body = self.term
-        for var_name, value in self.state.items():
-            body = Substitute(var_name, value).visit(body)
-        return Delay(body)
+        return discharge_ast(self)
 
     def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        if self.state:
-            return self.discharge().dumps(dialect=dialect)
-        return f"(delay {self.term.dumps(dialect=dialect)})"
+        return _dumps_term(self, dialect)
 
     def ex_mem(self) -> int:
         return 1
@@ -2128,7 +2207,7 @@ class Force(AST):
     _fields = ["term"]
 
     def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return f"(force {self.term.dumps(dialect=dialect)})"
+        return _dumps_term(self, dialect)
 
 
 @dataclass
@@ -2138,20 +2217,7 @@ class ForcedBuiltIn(AST):
     bound_arguments: List[AST]
 
     def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        if len(self.bound_arguments):
-            return Apply(
-                ForcedBuiltIn(
-                    self.builtin, self.applied_forces, self.bound_arguments[:-1]
-                ),
-                self.bound_arguments[-1],
-            ).dumps(dialect=dialect)
-        if self.applied_forces > 0:
-            return Force(
-                ForcedBuiltIn(
-                    self.builtin, self.applied_forces - 1, self.bound_arguments
-                )
-            ).dumps(dialect=dialect)
-        return f"(builtin {self.builtin.name[0].lower()}{self.builtin.name[1:]})"
+        return _dumps_term(self, dialect)
 
     def ex_mem(self) -> int:
         return 1
@@ -2177,7 +2243,7 @@ class Apply(AST):
     _fields = ["f", "x"]
 
     def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return f"[{self.f.dumps(dialect=dialect)} {self.x.dumps(dialect=dialect)}]"
+        return _dumps_term(self, dialect)
 
 
 @dataclass
@@ -2186,7 +2252,7 @@ class Constr(AST):
     fields: List[AST]
 
     def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return f"(constr {self.tag} {' '.join(l.dumps(dialect=dialect) for l in self.fields)})"
+        return _dumps_term(self, dialect)
 
     def ex_mem(self) -> int:
         # A ``VConstr`` value measures 1 (instance ExMemoryUsage (CekValue uni fun ann),
@@ -2224,7 +2290,7 @@ class Case(AST):
     branches: List[AST]
 
     def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return f"(case {self.scrutinee.dumps(dialect=dialect)} {' '.join(l.dumps(dialect=dialect) for l in self.branches)})"
+        return _dumps_term(self, dialect)
 
     @property
     def _fields(self):

@@ -130,6 +130,39 @@ are spent in batches of 200 (`defaultSlippage`). A budget whose components both
 exceed `maxBound` counts (as `uplc evaluate -c`); any other budget restricts
 (as `uplc evaluate -R`), and `Machine.remaining_budget` is what Haskell prints.
 
+### Evaluation results and errors
+
+`eval` returns a `ComputationResult` with `result`, `logs` and `cost`. The CEK
+machine (`uplc.machine`, a port of plutus-core's
+`UntypedPlutusCore.Evaluation.Machine.Cek.Internal`) runs on de Bruijn
+indices with a skew-binary random-access list as its environment, and none of
+its passes recurse, so programs of any depth evaluate as the Haskell machine
+evaluates them.
+
+A failed evaluation's `result` is a `uplc.evaluation_exception.CekEvaluationException`,
+mirroring plutus-core's `CekEvaluationException`:
+
+* `StructuralError` subclasses are the `MachineError`s (applying a non-function,
+  forcing a non-delay, a missing `case` branch, a structural unlifting error, ...);
+* `OperationalError` subclasses are the `CekUserError`s: `CekEvaluationFailure`
+  (`error`, or a failing builtin), `CekOutOfExError` (out of budget, with the
+  overspent `remaining` budget) and `CekCaseBuiltinError`.
+
+A builtin fails a script (`CekEvaluationFailure`) by raising
+`uplc.ast.BuiltinEvaluationFailure`, or one of the Python errors its libraries
+signal failure with: `ArithmeticError` (the integer divisions,
+`integerToByteString`), `ValueError` (BLS12-381 decoding and hashing,
+`decodeUtf8`, the Value builtins) and `IndexError`. Every other Python
+exception raised while evaluating (a `TypeError`, `AttributeError`,
+`RecursionError`, ...) is a bug in uplc: it propagates out of `eval` instead
+of becoming a script failure. A builtin's arguments are unlifted left to right
+before it is costed, as in Haskell: the first argument of the wrong type is a
+structural `UnliftingMachineError`, the first one out of the bounds of its
+Haskell type (`Int`, `Word8`, `Word64`) an operational `CekEvaluationFailure`. A program with a
+free variable fails with `FreeVariableError` before evaluation (the ledger's
+scope check), with zero cost. The result term is discharged when
+`result` is first read; `value` holds the machine value.
+
 ## Running tests
 
 To run the testsuite of UPLC, use `pytest`. The crypto libraries must load (see
