@@ -37,7 +37,8 @@ from .semantics import (
 )
 from .builtin_semantics import (
     UnliftingError,
-    check_unlifting,
+    check_after_costing,
+    unlift_arguments,
     variant_denotation,
     variant_measures,
 )
@@ -73,8 +74,10 @@ def budget_cost_of_op_on_model(
 # (Note [Alternative memory usage instances], ExMemoryUsage.hs:166-196,
 # plutus-core 1.71.0.0). ``Constant.ex_mem`` is the default measure of each
 # type; the table below lists the builtins whose denotation uses a wrapper.
-# A measure falls back to ``ex_mem`` for an argument of the wrong type, which
-# then fails when the builtin runs (Haskell fails it while unlifting).
+# An argument of the wrong concrete type fails before it is measured
+# (``unlift_arguments``); a ``SomeConstant`` argument of the wrong shape is
+# measured by its own ``ex_mem``, as Haskell measures any constant, and the
+# denotation then fails on it.
 
 
 def _integer_costed_literally(c: AST) -> int:
@@ -1152,28 +1155,19 @@ class Machine:
         """``evalBuiltinApp`` of a saturated application (Internal.hs:1058-1076)."""
         variant = self.semantics_variant
         arguments = list(args)
-        # Every argument is unlifted before the application is costed
-        # (deferred unlifting, PlutusCore/Builtin/Meaning.hs:231-260): an
+        # Every argument is unlifted, left to right, before the application is
+        # costed (deferred unlifting, PlutusCore/Builtin/Meaning.hs:231-260): an
         # argument of the wrong type is a structural unlifting error, one out
-        # of the bounds of its Haskell type an operational one.
-        arg_types = getattr(eval_fun, "arg_types", None)
-        wrong_data_constructor = False
-        if arg_types is not None:
-            for i, (a, typ) in enumerate(zip(arguments, arg_types)):
-                if not isinstance(a, typ):
-                    if isinstance(a, PlutusData) and issubclass(typ, PlutusData):
-                        # ``unIData`` and friends unlift a ``Data``; the
-                        # denotation fails on the wrong constructor after
-                        # costing: a ``BuiltinFailure`` (Builtins.hs:1806-1860).
-                        wrong_data_constructor = True
-                        continue
-                    raise UnliftingMachineError(
-                        f"Type mismatch: argument {i} of {builtin.name} is not a "
-                        f"{typ.__name__}",
-                        VBuiltin(builtin, BuiltInFunForceMap[builtin], args),
-                    )
+        # of the bounds of its Haskell type an operational one
+        # (``builtinErrorToEvaluationError``, Cek/Internal.hs:519-523).
         try:
-            check_unlifting(builtin, arguments, variant)
+            wrong_data_constructor = unlift_arguments(
+                builtin, eval_fun, arguments, variant
+            )
+        except BuiltinTypeError as e:
+            raise UnliftingMachineError(
+                str(e), VBuiltin(builtin, BuiltInFunForceMap[builtin], args)
+            ) from None
         except UnliftingError as e:
             raise CekEvaluationFailure(
                 VBuiltin(builtin, BuiltInFunForceMap[builtin], args), str(e)
@@ -1192,6 +1186,7 @@ class Machine:
             )
         denotation = variant_denotation(builtin, variant) or eval_fun
         try:
+            check_after_costing(builtin, arguments, variant)
             res = denotation(*arguments)
         except BuiltinTypeError as e:
             # A structural unlifting error: an argument of the wrong type or a
@@ -1216,7 +1211,12 @@ class Machine:
 
 def _out_of_bounds(c: Constant, n: int) -> str:
     """``outOfBoundsErr`` (PlutusCore/Default/Universe.hs:944-951)."""
-    return f"'case {c.valuestring()}' is out of bounds for the given number of branches: {n}"
+    try:
+        shown = c.valuestring()
+    except ValueError:
+        # An integer past ``sys.set_int_max_str_digits``, if a host lowered it.
+        shown = f"<{c.typestring()}>"
+    return f"'case {shown}' is out of bounds for the given number of branches: {n}"
 
 
 class _TermCause:

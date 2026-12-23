@@ -112,8 +112,17 @@ mirroring plutus-core's `CekEvaluationException`:
   (`error`, or a failing builtin), `CekOutOfExError` (out of budget, with the
   overspent `remaining` budget) and `CekCaseBuiltinError`.
 
-Every other Python exception raised while evaluating is a bug in uplc: it
-propagates out of `eval` instead of becoming a script failure. A program with a
+A builtin fails a script (`CekEvaluationFailure`) by raising
+`uplc.ast.BuiltinEvaluationFailure`, or one of the Python errors its libraries
+signal failure with: `ArithmeticError` (the integer divisions,
+`integerToByteString`), `ValueError` (BLS12-381 decoding and hashing,
+`decodeUtf8`, the Value builtins) and `IndexError`. Every other Python
+exception raised while evaluating (a `TypeError`, `AttributeError`,
+`RecursionError`, ...) is a bug in uplc: it propagates out of `eval` instead
+of becoming a script failure. A builtin's arguments are unlifted left to right
+before it is costed, as in Haskell: the first argument of the wrong type is a
+structural `UnliftingMachineError`, the first one out of the bounds of its
+Haskell type (`Int`, `Word8`, `Word64`) an operational `CekEvaluationFailure`. A program with a
 free variable fails with `FreeVariableError` before evaluation (the ledger's
 scope check), with zero cost. The result term is discharged when
 `result` is first read; `value` holds the machine value.

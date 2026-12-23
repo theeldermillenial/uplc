@@ -10,6 +10,12 @@
   give the same result (compared as flat, so up to alpha-equivalence), the
   same budget, and in restricting mode the same out-of-budget point
   (``tests/oracle/record_deep_terms.py``).
+* ``unlifting_order.golden.json``: builtin applications whose arguments fail
+  to unlift (``tests/oracle/unlifting_order_cases.py``). Arguments unlift left
+  to right before the builtin is costed, so the first failing argument decides
+  the class (structural type mismatch or operational bound) and the budget;
+  the shape of a ``SomeConstant`` argument is checked after costing
+  (``tests/oracle/record_unlifting_order.py``).
 * PLU-13: only a ``CekEvaluationException`` is an evaluation failure; a
   Python error inside the machine propagates out of ``Machine.eval``.
 """
@@ -47,6 +53,7 @@ from uplc.tools import parse, unflatten
 TESTS = Path(__file__).parent
 sys.path.insert(0, str(TESTS / "oracle"))
 import deep_term_cases  # noqa: E402
+import unlifting_order_cases  # noqa: E402
 
 CORPUS = TESTS / "conformance" / "plutus-1.71.0.0" / "evaluation"
 ERROR_GOLDEN = json.loads(
@@ -55,6 +62,9 @@ ERROR_GOLDEN = json.loads(
 DEEP_GOLDEN = json.loads((TESTS / "golden" / "deep_terms.golden.json").read_text())[
     "cases"
 ]
+UNLIFTING_GOLDEN = json.loads(
+    (TESTS / "golden" / "unlifting_order.golden.json").read_text()
+)["cases"]
 UNLIMITED = Budget(cpu=1 << 256, memory=1 << 256)
 
 
@@ -83,6 +93,39 @@ def test_corpus_failure_class_and_budget(case: str):
     assert r.result.is_structural == issubclass(
         getattr(ee, expected["error"]), ee.StructuralError
     )
+    assert (r.cost.cpu, r.cost.memory) == (expected["cpu"], expected["mem"])
+
+
+@pytest.mark.parametrize("case", sorted(UNLIFTING_GOLDEN), ids=str)
+def test_unlifting_order(case: str):
+    expected = UNLIFTING_GOLDEN[case]
+    program = parse(expected["program"])
+    r = _machine().eval(program)
+    exp = expected["counting"]
+    assert type(r.result).__name__ == exp["error"], r.result
+    assert (r.cost.cpu, r.cost.memory) == (exp["cpu"], exp["mem"])
+    if "restricting" in expected:
+        rexp = expected["restricting"]
+        rr = _machine(Budget(rexp["cpu_limit"], rexp["mem_limit"])).eval(program)
+        assert type(rr.result).__name__ == rexp["error"], rr.result
+        if "remaining" in rexp:
+            remaining = rr.result.remaining
+            assert [remaining.cpu, remaining.memory] == rexp["remaining"]
+
+
+@pytest.mark.parametrize("case", sorted(unlifting_order_cases.HUGE_INT_CASES), ids=str)
+def test_failure_independent_of_int_digit_limit(case: str):
+    """A host that lowers ``sys.set_int_max_str_digits`` does not change a verdict."""
+    expected = UNLIFTING_GOLDEN[case]["counting"]
+    program = parse(UNLIFTING_GOLDEN[case]["program"])
+    old = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(4300)
+    try:
+        r = _machine().eval(program)
+        str(r.result)
+    finally:
+        sys.set_int_max_str_digits(old)
+    assert type(r.result).__name__ == expected["error"], r.result
     assert (r.cost.cpu, r.cost.memory) == (expected["cpu"], expected["mem"])
 
 

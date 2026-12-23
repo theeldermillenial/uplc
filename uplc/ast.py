@@ -1089,6 +1089,19 @@ class BuiltInFun(Enum):
     DropPolicies = 105
 
 
+def show_int(n: int) -> str:
+    """Decimal text of ``n`` for an error message, whatever ``sys.set_int_max_str_digits`` is.
+
+    This module lifts Python's limit on integer-to-text conversion at import
+    (above). A host process may lower it again; an error message must then
+    still be built, so a failing script stays a script failure.
+    """
+    try:
+        return str(n)
+    except ValueError:
+        return f"<integer of {n.bit_length()} bits>"
+
+
 class BuiltinTypeError(RuntimeError):
     """A builtin argument is not of the type its denotation unlifts (an evaluation failure)."""
 
@@ -1114,7 +1127,7 @@ def typechecked(*typs):
             for i, (arg, typ) in enumerate(zip(args, typs)):
                 if not isinstance(arg, typ):
                     raise BuiltinTypeError(
-                        f"Argument {i} has invalid type, expected type {typ} got {type(arg)} ({arg})"
+                        f"Argument {i} has invalid type, expected type {typ.__name__} got {type(arg).__name__}"
                     )
 
         # The machine reads a denotation's arity from ``__code__.co_argcount``,
@@ -1157,9 +1170,11 @@ def typechecked(*typs):
 
         else:
             raise NotImplementedError("Too many arguments")
-        # The machine checks these before costing the application, as Haskell
-        # unlifts every argument before it spends the builtin's cost
-        # (PlutusCore/Builtin/Meaning.hs:242-260).
+        # The machine unlifts the arguments to these types before costing the
+        # application, as Haskell unlifts every argument before it spends the
+        # builtin's cost (PlutusCore/Builtin/Meaning.hs:242-260), except where
+        # ``uplc.builtin_semantics._UNLIFT_TYPES`` gives the Haskell type
+        # (``SomeConstant`` arguments, lists of a concrete element type).
         wrapped_fun.arg_types = typs
         return wrapped_fun
 
@@ -1403,7 +1418,9 @@ def _write_bits(bytestring: BuiltinByteString, poss: BuiltinList, val: BuiltinBo
     bits.frombytes(bytestring.value)
     for i, pos in enumerate(poss.values):
         if not 0 <= pos.value < len(bits):
-            raise BuiltinEvaluationFailure(f"{i}th index invalid: {pos.value}")
+            raise BuiltinEvaluationFailure(
+                f"{i}th index invalid: {show_int(pos.value)}"
+            )
         bits[len(bits) - pos.value - 1] = val.value
     return BuiltinByteString(bits.tobytes())
 
@@ -1443,7 +1460,9 @@ _MSM_SCALAR_MAX = 2**4095 - 1
 def _unlift_int(i: BuiltinInteger) -> int:
     """Unlift an ``Integer`` constant to ``Int``: fails outside the Int64 range."""
     if not _INT64_MIN <= i.value <= _INT64_MAX:
-        raise BuiltinEvaluationFailure(f"Integer {i.value} does not fit in an Int")
+        raise BuiltinEvaluationFailure(
+            f"Integer {show_int(i.value)} does not fit in an Int"
+        )
     return i.value
 
 
