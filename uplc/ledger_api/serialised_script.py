@@ -17,8 +17,9 @@ Haskell: ``PlutusLedgerApi.Common.SerialisedScript`` and
   :class:`ScriptForEvaluation`;
 * :func:`serialise_uplc` / :func:`unchecked_deserialise_uplc`.
 
-The CBOR layer follows cborg's ``decodeBytes`` as uplc reads it (one CBOR
-bytestring, non-canonical length headers accepted). A flat failure inside it
+The CBOR layer follows cborg's ``decodeBytes``: one definite-length CBOR
+bytestring (non-canonical length headers accepted, the indefinite-length form
+rejected), with cborg's failure offsets. A flat failure inside it
 reaches cborg as ``fail (show decodeException)``; Haskell's ``Show`` of the
 flat ``DecodeException`` holds raw memory addresses (``Ptr Word8``), so its
 text differs between runs of the same Haskell node and is not reproduced:
@@ -29,8 +30,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Union
-
-import cbor2
 
 from ..ast import Program
 from ..flat_decoder import FlatDecodeError, decode_program
@@ -321,24 +320,41 @@ def _cbor_bytes(x_cbor: bytes):
     """``CBOR.decodeBytes`` then the rest: (flat bytes, CBOR end offset, remainder).
 
     Failures are ``(offset, cborg message)`` pairs, as ``deserialiseFromBytes``
-    reports them: no input, or a bytestring shorter than its header says, is
-    ``"end of input"``; any other first token (another major type, a tag, the
-    reserved additional information 28-30) is ``"expected bytes"``.
+    reports them. cborg's ``decodeBytes`` (``Codec.CBOR.Read``, the
+    ``ConsumeBytes`` case) takes one *definite-length* bytestring token only:
+
+    * no input, or a header cut short, is ``"end of input"`` at offset 0;
+    * any other first token is ``"expected bytes"`` at offset 0: another
+      major type, a tag, the reserved additional information 28-30, and the
+      indefinite-length bytestring 0x5f (that is ``TkBytesBegin``, which only
+      ``decodeBytesIndef`` takes);
+    * a 64-bit length of 2^63 or more does not fit cborg's ``Int`` and is
+      ``"expected bytes"`` at offset 0;
+    * a payload shorter than the header says is ``"end of input"`` at the
+      offset just after the header.
+
+    Every case above was checked against plutus-ledger-api 1.71.0.0's
+    ``deserialiseScript`` (see ``tests/test_ledger_api_eval.py``).
     """
     if not x_cbor:
         raise _CborFailure(0, "end of input")
     initial = x_cbor[0]
-    if initial >> 5 != 2 or 28 <= (initial & 0x1F) <= 30:
+    info = initial & 0x1F
+    if initial >> 5 != 2 or info >= 28:
         raise _CborFailure(0, "expected bytes")
-    reader = cbor2.CBORTokenReader(
-        x_cbor, allow_indefinite=True, allow_non_preferred=True
-    )
-    try:
-        start, end = reader.skip_item()
-        flat = cbor2.loads(x_cbor[start:end])
-    except cbor2.CBORError:
-        raise _CborFailure(0, "end of input") from None
-    return flat, end, x_cbor[end:]
+    if info < 24:
+        header, length = 1, info
+    else:
+        header = 1 + (1 << (info - 24))
+        if len(x_cbor) < header:
+            raise _CborFailure(0, "end of input")
+        length = int.from_bytes(x_cbor[1:header], "big")
+        if length >= 1 << 63:
+            raise _CborFailure(0, "expected bytes")
+    end = header + length
+    if len(x_cbor) < end:
+        raise _CborFailure(header, "end of input")
+    return x_cbor[header:end], end, x_cbor[end:]
 
 
 class _CborFailure(Exception):

@@ -14,13 +14,19 @@ are specified in ``record_ledger_api.py`` and are not built yet):
 * ``evaluate_script``: ``deserialiseScript`` then
   ``evaluateScriptRestricting`` (or ``Counting``) with the logs, the budget
   and ``show`` of the ``EvaluationError``: the text the ledger's
-  ``PlutusFailure`` quotes, with ``NamedDeBruijn`` names.
+  ``PlutusFailure`` quotes, with ``NamedDeBruijn`` names;
+* the corpus: every ``.flat`` file under tests/ through ``deserialiseScript``
+  for PlutusV1-V3 at protocol versions 9, 10 and 11 (``deserialise_script``
+  again; the verdicts and texts only).
 
 Each case is plain data; the scripts are built here with uplc's flat encoder
 only to have bytes to send: the verdicts and texts come from Haskell.
 """
 
 from __future__ import annotations
+
+import hashlib
+from pathlib import Path
 
 import cbor2
 
@@ -86,6 +92,15 @@ def _cbor_bytes_header(n: int, width: int) -> bytes:
     return bytes([0x5A]) + n.to_bytes(4, "big")
 
 
+def _flat_var_word64(groups: bytes, last: int) -> bytes:
+    """A PLC 1.1.0 flat program ``Var`` whose de Bruijn index is the given 8-bit groups."""
+    bits = "0000" + "".join(f"{b:08b}" for b in groups + bytes([last])) + "0000001"
+    bits += "0" * (-len(bits) % 8)
+    return bytes([1, 1, 0]) + bytes(
+        int(bits[i : i + 8], 2) for i in range(0, len(bits), 8)
+    )
+
+
 def _nested_list_type_constant(depth: int):
     c = BuiltinInteger(1)
     for _ in range(depth):
@@ -131,6 +146,38 @@ def deserialise_cases() -> dict:
         "cbor_non_canonical_4", LL.PlutusV3, 10, _cbor_bytes_header(len(flat), 4) + flat
     )
     add("cbor_tagged", LL.PlutusV3, 10, b"\xd8\x18" + UNIT_V3)
+    # cborg's decodeBytes takes only a definite-length bytestring: every
+    # indefinite form is "expected bytes" at 0, in every language.
+    for ll in (LL.PlutusV1, LL.PlutusV2):
+        add(f"cbor_indefinite_{ll.name}", ll, 10, b"\x5f" + cbor2.dumps(flat) + b"\xff")
+    add("cbor_indefinite_empty", LL.PlutusV3, 10, b"\x5f\xff")
+    add("cbor_indefinite_empty_chunk", LL.PlutusV1, 10, b"\x5f\x40\xff")
+    add("cbor_indefinite_alone", LL.PlutusV3, 10, b"\x5f")
+    # Truncation: in the header (offset 0) or the payload (offset = header length).
+    add("cbor_header_cut_58", LL.PlutusV3, 10, b"\x58")
+    add("cbor_header_cut_5b", LL.PlutusV3, 10, b"\x5b\x00\x00")
+    add("cbor_payload_cut_58", LL.PlutusV3, 10, bytes.fromhex("58200101010101"))
+    add("cbor_payload_cut_59", LL.PlutusV3, 10, bytes.fromhex("590100010100"))
+    add("cbor_payload_cut_5a", LL.PlutusV3, 10, bytes.fromhex("5a000001000101004981"))
+    add(
+        "cbor_payload_cut_5b",
+        LL.PlutusV3,
+        10,
+        bytes.fromhex("5b00000000800000000101004981"),
+    )
+    # A 64-bit length of 2^63 or more does not fit cborg's Int.
+    add(
+        "cbor_length_2p63",
+        LL.PlutusV3,
+        10,
+        bytes.fromhex("5b80000000000000000101004981"),
+    )
+    add(
+        "cbor_length_2p63_minus_1",
+        LL.PlutusV3,
+        10,
+        bytes.fromhex("5b7fffffffffffffff0101004981"),
+    )
     # Remainders: allowed for PlutusV1 and PlutusV2 only.
     for ll in (LL.PlutusV1, LL.PlutusV2, LL.PlutusV3):
         add(f"remainder_{ll.name}", ll, 10, _script(V100, BuiltinUnit()) + b"\x00\x01")
@@ -198,6 +245,15 @@ def deserialise_cases() -> dict:
     add("flat_truncated", LL.PlutusV3, 10, cbor2.dumps(flat[:-1]))
     add("flat_trailing", LL.PlutusV3, 10, cbor2.dumps(flat + b"\x00"))
     add("flat_empty", LL.PlutusV3, 10, cbor2.dumps(b""))
+    # dWord64's lastStep: ``wordErr v`` shows v as a Word64 (the final group
+    # shifted by 63, so only its low bit survives).
+    for name, last, firsts in (
+        ("flat_word64_overflow_odd", 0x03, b"\xff" * 9),
+        ("flat_word64_overflow_even", 0x02, b"\xff" * 9),
+        ("flat_word64_continuation", 0x81, b"\xff" * 9),
+        ("flat_word64_overflow_small", 0x03, b"\x85" + b"\x80" * 8),
+    ):
+        add(name, LL.PlutusV3, 10, cbor2.dumps(_flat_var_word64(firsts, last)))
     add("ok_V3_unit", LL.PlutusV3, 10, UNIT_V3)
     return c
 
@@ -295,6 +351,10 @@ def evaluate_cases() -> dict:
         Case(Constr(1, []), [_lam(_v(9)), unit]),
     )
     add("v1_plc110_at_8", LL.PlutusV1, 8, V110, unit)
+    # PLC 1.1.0 reaches PlutusV1 and PlutusV2 at protocol version 11.
+    for ll in (LL.PlutusV1, LL.PlutusV2):
+        for pv in (10, 11):
+            add(f"plc110_{ll.name}_pv{pv}", ll, pv, V110, Case(Constr(0, []), [unit]))
     add("v3_plc100", LL.PlutusV3, 10, V100, unit)
     add(
         "v3_out_of_budget",
@@ -305,6 +365,19 @@ def evaluate_cases() -> dict:
         budget=(1_000_000, 10_000),
     )
     add("v3_startup_budget", LL.PlutusV3, 10, V110, unit, budget=(10, 10))
+    # evaluateScriptRestricting with exactly the budget evaluateScriptCounting
+    # reports (229308 CPU, 902 memory on the 1.71.0.0 oracle), then one unit short.
+    spend = _app(
+        _lam(unit),
+        _app(BuiltIn(BuiltInFun.AddInteger), BuiltinInteger(1), BuiltinInteger(2)),
+    )
+    add("v3_budget_counting", LL.PlutusV3, 10, V110, spend, budget=None)
+    for name, cpu, mem in (
+        ("v3_budget_exact", 229_308, 902),
+        ("v3_budget_cpu_short", 229_307, 902),
+        ("v3_budget_mem_short", 229_308, 901),
+    ):
+        add(name, LL.PlutusV3, 10, V110, spend, budget=(cpu, mem))
     add(
         "v3_type_mismatch",
         LL.PlutusV3,
@@ -360,6 +433,39 @@ def evaluate_cases() -> dict:
     return c
 
 
+CORPUS_ROOT = Path(__file__).resolve().parent.parent  # tests/
+
+
+def corpus_cases() -> dict:
+    """``name -> {"ll", "pv", "file", "sha256"}``: every ``.flat`` under tests/.
+
+    Each file's bytes, wrapped in one CBOR bytestring (``serialiseUPLC``'s
+    shape), go through ``deserialiseScript`` for PlutusV1-V3 at protocol
+    versions 9, 10 and 11. The request names the file (relative to tests/)
+    and its hash instead of carrying the bytes; ``record_ledger_api.py``
+    reads the file, and the golden test fails if a file changed.
+    """
+    c: dict = {}
+    for f in sorted(CORPUS_ROOT.rglob("*.flat")):
+        rel = f.relative_to(CORPUS_ROOT).as_posix()
+        digest = hashlib.sha256(f.read_bytes()).hexdigest()
+        for ll in (LL.PlutusV1, LL.PlutusV2, LL.PlutusV3):
+            for pv in (9, 10, 11):
+                c[f"{rel}@{ll.name}@{pv}"] = {
+                    "ll": ll.name,
+                    "pv": pv,
+                    "file": rel,
+                    "sha256": digest,
+                }
+    return c
+
+
+def corpus_script(case: dict) -> bytes:
+    """The bytes a corpus case sends: the file in one CBOR bytestring."""
+    return cbor2.dumps((CORPUS_ROOT / case["file"]).read_bytes())
+
+
 DESERIALISE = deserialise_cases()
 CONTEXTS = context_cases()
 EVALUATE = evaluate_cases()
+CORPUS = corpus_cases()

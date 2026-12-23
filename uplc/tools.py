@@ -25,7 +25,8 @@ from .machine import Machine
 from .semantics import BuiltinCaser, BuiltinSemanticsVariant, DEFAULT_SEMANTICS_VARIANT
 from .ast import AST, UPLCDialect, Program, plutus_cbor_dumps, PlutusByteString, Apply
 from .flat_encoder import FlatEncodingVisitor, encode_program, encode_term
-from .flat_decoder import FlatDecodeError, UplcDeserializer, decode_program
+from .flat_decoder import FlatDecodeError  # noqa: F401 (kept importable from here)
+from .flat_decoder import UplcDeserializer, decode_program
 from .transformer.debrujin_variables import DeBrujinVariableTransformer
 from .transformer.undebrujin_variables import UnDeBrujinVariableTransformer
 from .transformer.unique_variables import UniqueVariableTransformer
@@ -48,7 +49,7 @@ def flatten(x: Program) -> bytes:
 from .ledger_api.serialised_script import (  # noqa: E402
     CBORDeserialiseError,
     RemainderError,
-    ScriptDecodeError,
+    ScriptDecodeError,  # noqa: F401 (re-exported: uplc.tools.ScriptDecodeError)
     deserialise_script as _deserialise_script_ll,
     read_deserialise_failure_info as _failure_info,
 )
