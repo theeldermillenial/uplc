@@ -198,44 +198,27 @@ class AllVarsNumbersVisitor(NodeVisitor):
 
 
 class HypothesisTests(unittest.TestCase):
-    @hypothesis.given(uplc_program, hst.sampled_from(UPLCDialect))
+    @hypothesis.given(uplc_program)
     @hypothesis.settings(max_examples=1000, deadline=None)
+    @hypothesis.example(Program(version=(1, 0, 0), term=PlutusMap(())))
+    @hypothesis.example(Program(version=(1, 0, 0), term=BuiltinByteString(value=b"")))
     @hypothesis.example(
-        Program(version=(1, 0, 0), term=PlutusMap(())),
-        UPLCDialect.LegacyAiken,
+        Program(version=(1, 0, 0), term=BuiltIn(builtin=BuiltInFun.ConstrData))
     )
-    @hypothesis.example(
-        Program(version=(1, 0, 0), term=BuiltinByteString(value=b"")),
-        UPLCDialect.LegacyAiken,
-    )
-    @hypothesis.example(
-        Program(version=(1, 0, 0), term=BuiltIn(builtin=BuiltInFun.ConstrData)),
-        UPLCDialect.LegacyAiken,
-    )
-    @hypothesis.example(
-        Program(version=(1, 0, 0), term=BuiltinInteger(value=0)),
-        UPLCDialect.LegacyAiken,
-    )
-    @hypothesis.example(
-        Program(version=(1, 0, 0), term=BuiltinString("\\")),
-        UPLCDialect.LegacyAiken,
-    )
-    @hypothesis.example(
-        Program(version=(1, 0, 0), term=BuiltinString('\\"')),
-        UPLCDialect.LegacyAiken,
-    )
+    @hypothesis.example(Program(version=(1, 0, 0), term=BuiltinInteger(value=0)))
+    @hypothesis.example(Program(version=(1, 0, 0), term=BuiltinString("\\")))
+    @hypothesis.example(Program(version=(1, 0, 0), term=BuiltinString('\\"')))
     @hypothesis.example(
         Program(
             version=(1, 0, 0),
             term=BuiltinList([BuiltinString("\\"), BuiltinString("\\")]),
-        ),
-        UPLCDialect.LegacyAiken,
+        )
     )
-    def test_dumps_parse_roundtrip(self, p, dialect):
+    def test_dumps_parse_roundtrip(self, p):
         if not has_correct_version(p):
-            self.assertRaises(SyntaxError, parse, dumps(p, dialect))
+            self.assertRaises(SyntaxError, parse, dumps(p))
             return
-        self.assertEqual(parse(dumps(p, dialect)), p)
+        self.assertEqual(parse(dumps(p)), p)
 
     @hypothesis.given(uplc_program)
     @hypothesis.settings(max_examples=1000, deadline=datetime.timedelta(seconds=10))

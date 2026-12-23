@@ -340,8 +340,8 @@ class CekValue(AST):
     def ex_mem(self) -> int:
         return 1
 
-    def dumps(self, dialect=UPLCDialect.Plutus) -> str:
-        return discharge_value(self).dumps(dialect=dialect)
+    def dumps(self) -> str:
+        return discharge_value(self).dumps()
 
     def __repr__(self) -> str:
         # Never print the environment: it can be arbitrarily large and deep.

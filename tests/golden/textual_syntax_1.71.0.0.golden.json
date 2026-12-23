@@ -1,0 +1,209 @@
+{
+ "cases": {
+  "array": {
+   "haskell": {
+    "accepted": true,
+    "print": "(program 1.1.0 (con (array integer) [1,2]))"
+   },
+   "haskell_of_uplc_dumps": {
+    "accepted": true,
+    "print": "(program 1.1.0 (con (array integer) [1,2]))"
+   },
+   "program": "(program 1.1.0 (con (array integer) [1, 2]))",
+   "uplc_dumps": "(program 1.1.0 (con (array integer) [1, 2]))"
+  },
+  "array_of_lists": {
+   "haskell": {
+    "accepted": true,
+    "print": "(program 1.1.0 (con (array (list integer)) [[1], [], [2,3]]))"
+   },
+   "haskell_of_uplc_dumps": {
+    "accepted": true,
+    "print": "(program 1.1.0 (con (array (list integer)) [[1], [], [2,3]]))"
+   },
+   "program": "(program 1.1.0 (con (array (list integer)) [[1], [], [2, 3]]))",
+   "uplc_dumps": "(program 1.1.0 (con (array (list integer)) [[1], [], [2, 3]]))"
+  },
+  "array_without_commas": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.1.0 (con (array integer) [1 2]))"
+  },
+  "caret_array_type": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.1.0 (con array<integer> [1, 2]))"
+  },
+  "caret_list_type": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con list<integer> [1, 2]))"
+  },
+  "caret_list_type_empty": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con list<integer> []))"
+  },
+  "caret_nested_type": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con list<pair<integer, data>> []))"
+  },
+  "caret_pair_type": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con pair<integer, bool> [1, True]))"
+  },
+  "data": {
+   "haskell": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con data (Constr 0 [I 1, B #00, List [], Map [(I 1, B #)]])))"
+   },
+   "haskell_of_uplc_dumps": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con data (Constr 0 [I 1, B #00, List [], Map [(I 1, B #)]])))"
+   },
+   "program": "(program 1.0.0 (con data (Constr 0 [I 1, B #00, List [], Map [(I 1, B #)]])))",
+   "uplc_dumps": "(program 1.0.0 (con data (Constr 0 [I 1, B #00, List [], Map [(I 1, B #)]])))"
+  },
+  "data_as_cbor_hex": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con data #01))"
+  },
+  "data_as_cbor_hex_in_list": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con (list data) [#01]))"
+  },
+  "data_constr_trailing_comma": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con data (Constr 0 [I 1, ])))"
+  },
+  "data_list_trailing_comma": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con data (List [I 1, ])))"
+  },
+  "list": {
+   "haskell": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con (list integer) [1,2]))"
+   },
+   "haskell_of_uplc_dumps": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con (list integer) [1,2]))"
+   },
+   "program": "(program 1.0.0 (con (list integer) [1, 2]))",
+   "uplc_dumps": "(program 1.0.0 (con (list integer) [1, 2]))"
+  },
+  "list_empty": {
+   "haskell": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con (list integer) []))"
+   },
+   "haskell_of_uplc_dumps": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con (list integer) []))"
+   },
+   "program": "(program 1.0.0 (con (list integer) []))",
+   "uplc_dumps": "(program 1.0.0 (con (list integer) []))"
+  },
+  "list_no_spaces": {
+   "haskell": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con (list integer) [1,2]))"
+   },
+   "haskell_of_uplc_dumps": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con (list integer) [1,2]))"
+   },
+   "program": "(program 1.0.0 (con (list integer) [1,2]))",
+   "uplc_dumps": "(program 1.0.0 (con (list integer) [1, 2]))"
+  },
+  "list_of_data": {
+   "haskell": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con (list data) [I 1, B #01]))"
+   },
+   "haskell_of_uplc_dumps": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con (list data) [I 1, B #01]))"
+   },
+   "program": "(program 1.0.0 (con (list data) [I 1, B #01]))",
+   "uplc_dumps": "(program 1.0.0 (con (list data) [I 1, B #01]))"
+  },
+  "list_of_pairs": {
+   "haskell": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con (list (pair integer integer)) [(1, 2), (3, 4)]))"
+   },
+   "haskell_of_uplc_dumps": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con (list (pair integer integer)) [(1, 2), (3, 4)]))"
+   },
+   "program": "(program 1.0.0 (con (list (pair integer integer)) [(1, 2), (3, 4)]))",
+   "uplc_dumps": "(program 1.0.0 (con (list (pair integer integer)) [(1, 2), (3, 4)]))"
+  },
+  "list_trailing_comma": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con (list integer) [1, 2,]))"
+  },
+  "list_without_commas": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con (list integer) [1 2]))"
+  },
+  "nested": {
+   "haskell": {
+    "accepted": true,
+    "print": "(program\n  1.0.0\n  (con\n    (list (pair integer (list data))) [(1, [I 1, Constr 0 [Map [(I 1, B #)]]])]\n  )\n)"
+   },
+   "haskell_of_uplc_dumps": {
+    "accepted": true,
+    "print": "(program\n  1.0.0\n  (con\n    (list (pair integer (list data))) [(1, [I 1, Constr 0 [Map [(I 1, B #)]]])]\n  )\n)"
+   },
+   "program": "(program 1.0.0 (con (list (pair integer (list data))) [(1, [I 1, Constr 0 [Map [(I 1, B #)]]])]))",
+   "uplc_dumps": "(program 1.0.0 (con (list (pair integer (list data))) [(1, [I 1, Constr 0 [Map [(I 1, B #)]]])]))"
+  },
+  "nested_pair_value_in_brackets": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con (list (pair integer integer)) [[1, 2]]))"
+  },
+  "pair": {
+   "haskell": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con (pair integer bool) (1, True)))"
+   },
+   "haskell_of_uplc_dumps": {
+    "accepted": true,
+    "print": "(program 1.0.0 (con (pair integer bool) (1, True)))"
+   },
+   "program": "(program 1.0.0 (con (pair integer bool) (1, True)))",
+   "uplc_dumps": "(program 1.0.0 (con (pair integer bool) (1, True)))"
+  },
+  "pair_value_in_brackets": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con (pair integer bool) [1, True]))"
+  }
+ },
+ "uplc": "plutus 1.71.0.0 uplc print"
+}
