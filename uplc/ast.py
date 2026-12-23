@@ -192,10 +192,6 @@ class AST:
         """The memory consumption of this element"""
         raise NotImplementedError()
 
-    def literal_cost(self):
-        """The memory consumption of this element if interpreted literally as size"""
-        raise NotImplementedError()
-
 
 @dataclass(frozen=True)
 class Constant(AST):
@@ -249,13 +245,6 @@ class BuiltinInteger(Constant):
         if self.value == 0:
             return 1
         return ((self.value.bit_length() - 1) // 64) + 1
-
-    def literal_cost(self):
-        # based on https://github.com/aiken-lang/aiken/blob/620fe6b2997537aab655fefaf27b43e5c8ed1916/crates/uplc/src/machine/value.rs#L256
-        # also found in https://github.com/IntersectMBO/plutus/blob/2ccdd22919e930b5b12d19ad8a934aa586734554/plutus-core/plutus-core/src/PlutusCore/Evaluation/Machine/ExMemoryUsage.hs#L199
-        if self.value == 0:
-            return 0
-        return (self.value - 1) // 8 + 1
 
     def __add__(self, other):
         assert isinstance(
@@ -458,7 +447,9 @@ class BuiltinPair(Constant):
         return f"({self.l_value.valuestring(dialect=dialect)}, {self.r_value.valuestring(dialect=dialect)})"
 
     def ex_mem(self) -> int:
-        return self.l_value.ex_mem() + self.r_value.ex_mem()
+        # instance ExMemoryUsage (a, b): maxBound (ExMemoryUsage.hs:200-206,
+        # plutus-core 1.71.0.0). No pair builtin has a size-dependent cost.
+        return (1 << 63) - 1
 
     def __getitem__(self, item):
         if isinstance(item, int):
@@ -2132,6 +2123,11 @@ class Constr(AST):
 
     def dumps(self, dialect=UPLCDialect.Plutus) -> str:
         return f"(constr {self.tag} {' '.join(l.dumps(dialect=dialect) for l in self.fields)})"
+
+    def ex_mem(self) -> int:
+        # A ``VConstr`` value measures 1 (instance ExMemoryUsage (CekValue uni fun ann),
+        # UntypedPlutusCore/Evaluation/Machine/Cek/Internal.hs:751-759).
+        return 1
 
     @property
     def _fields(self):

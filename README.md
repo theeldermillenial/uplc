@@ -94,6 +94,14 @@ result = eval(
 Without these arguments `eval` uses variant C with the bundled PlutusV3 network
 configuration.
 
+Costing follows plutus-core 1.71.0.0: argument sizes are the `memoryUsage`
+streams of `ExMemoryUsage` (pairs measure `maxBound`, values that are not
+constants measure 1), costing functions use saturating `SatInt` arithmetic
+throughout, a builtin's budget is spent element by element, and machine steps
+are spent in batches of 200 (`defaultSlippage`). A budget whose components both
+exceed `maxBound` counts (as `uplc evaluate -c`); any other budget restricts
+(as `uplc evaluate -R`), and `Machine.remaining_budget` is what Haskell prints.
+
 ## Running tests
 
 To run the testsuite of UPLC, use `pytest`.
