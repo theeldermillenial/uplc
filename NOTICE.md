@@ -30,11 +30,14 @@ repository come from other projects, under the terms listed here.
   `tests/golden/batch6_builtins.golden.json`,
   `tests/golden/value_array_constants.golden.json`,
   `tests/golden/semantics_variants.golden.json`,
+  `tests/golden/costing_1.71.0.0.golden.json`,
+  `tests/golden/dump_cost_model_1.71.0.0.golden.json`,
   `tests/golden/corpus_variants.golden.json` and
   `tests/golden/crypto_boundaries.golden.json` record the outputs of the
   plutus 1.71.0.0 `uplc` executable on the inputs those tests build (for
-  `corpus_variants`, the conformance corpus above evaluated under semantics
-  variants A to F). The keys, messages and signatures in
+  `dump_cost_model`, `uplc dump-cost-model` under semantics variants A to G;
+  for `corpus_variants`, the conformance corpus above evaluated under
+  semantics variants A to F). The keys, messages and signatures in
   `tests/oracle/crypto_boundary_cases.py` are taken from, or derived from, the
   conformance corpus's `test-vector-01` cases.
 
@@ -47,9 +50,10 @@ repository come from other projects, under the terms listed here.
   `1.71.0.0` (commit `261766ad1d582bce8c86bad1af7a3b0e5355b21c`), with the
   upstream `LICENSE.md` and `NOTICE.md` next to them. Copyright 2024 Intersect
   MBO, licensed under the Apache License, Version 2.0.
-* The entries for the builtins with flat tags 87-105 in
-  `uplc/cost_model_files/base/builtinCostModel.json` come from the same
-  `builtinCostModelE.json`.
+* The entries for the builtins with flat tags 87-105, and the
+  `replicateByte` entry, in `uplc/cost_model_files/base/builtinCostModel.json`
+  come from the same `builtinCostModelE.json`. `tests/test_costing_fidelity.py`
+  pins the SHA-256 of every file in `plutus-1.71.0.0/` to the files at that tag.
 
 ## Code ported from SteelSwap/vibe-node (MIT)
 

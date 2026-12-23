@@ -32,6 +32,7 @@ from .ast import (
     BuiltinInteger,
     BuiltinString,
 )
+from . import ex_memory_usage as _exmem
 from .semantics import (
     MAX_BOUND_BYTESTRING,
     MAX_BOUND_INTEGER,
@@ -218,30 +219,17 @@ def check_unlifting(
 
 
 # --- Argument measures ---------------------------------------------------------------
+#
+# Each measure returns a ``CostStream`` (uplc.ex_memory_usage).
 
-
-def _text_costed_by_byte_length(c: AST) -> int:
-    """``TextCostedByByteLength``: UTF-8 length in bytes, ``quot`` 4 (ExMemoryUsage.hs:337-342)."""
-    if isinstance(c, BuiltinString):
-        return len(c.value.encode("utf-8", "surrogatepass")) // 4
-    return c.ex_mem()
-
-
-def _integer_costed_literally(c: AST) -> int:
-    """``IntegerCostedLiterally``: ``abs n``, narrowed to ``maxBound :: SatInt`` (ExMemoryUsage.hs:305-314)."""
-    if isinstance(c, BuiltinInteger):
-        return min(abs(c.value), INT64_MAX)
-    return c.ex_mem()
-
-
-def _one(c: AST) -> int:
-    """``ExMemoryUsage`` of ``Int``, ``Word8`` and ``Word64``: always 1 (ExMemoryUsage.hs:264-270, 344-346)."""
-    return 1
+_text_costed_by_byte_length = _exmem.text_costed_by_byte_length
+_integer_costed_literally = _exmem.integer_costed_literally
+_one = _exmem.one
 
 
 def variant_measures(
     builtin: BuiltInFun, semvar: BuiltinSemanticsVariant
-) -> Optional[Tuple[Optional[Callable[[AST], int]], ...]]:
+) -> Optional[Tuple[Optional[Callable[[AST], List[int]]], ...]]:
     """Per-argument measures that depend on the variant, or ``None`` if none do."""
     if builtin in (_F.AppendString, _F.EqualsString):
         if strings_costed_by_byte_length(semvar):

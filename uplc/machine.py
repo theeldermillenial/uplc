@@ -4,7 +4,7 @@ DeBrujin Machine to evaluate UPLC AST
 
 import copy
 from dataclasses import replace
-from typing import Optional
+from typing import List, Optional, Tuple
 
 from .ast import *
 from .transformer.unique_variables import UniqueVariableTransformer, FreeVariableError
@@ -21,6 +21,9 @@ from .builtin_semantics import (
     variant_denotation,
     variant_measures,
 )
+from . import ex_memory_usage as _exmem
+from .cost_stream import sum_cost_stream, zip_cost_stream
+from .sat_int import MAX_BOUND, from_integer
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,16 +39,16 @@ def budget_cost_of_op_on_model(
     model: Union[BuiltinCostModel, CekMachineCostModel],
     op: Union[BuiltInFun, CekOp],
     *args: int,
-    values=[],
 ):
+    """The total cost of ``op`` for single-element argument sizes ``args``."""
     if op not in model.cpu or op not in model.memory:
         raise RuntimeError(
             f"No cost model entry for builtin {op!r}. "
             f"This builtin may not be available in the selected Plutus version."
         )
     return Budget(
-        cpu=model.cpu[op].cost(*args, values=values),
-        memory=model.memory[op].cost(*args, values=values),
+        cpu=model.cpu[op].cost(*args),
+        memory=model.memory[op].cost(*args),
     )
 
 
@@ -53,82 +56,77 @@ def budget_cost_of_op_on_model(
 #
 # Haskell costs a builtin on ``memoryUsage`` of its *unlifted* arguments, and a
 # denotation can wrap an argument in a newtype to pick another measure
-# (Note [Alternative memory usage instances], ExMemoryUsage.hs:166-196,
-# plutus-core 1.71.0.0). ``Constant.ex_mem`` is the default measure of each
-# type; the table below lists the builtins whose denotation uses a wrapper.
-# A measure falls back to ``ex_mem`` for an argument of the wrong type, which
-# then fails when the builtin runs (Haskell fails it while unlifting).
+# (Note [Alternative memory usage instances], ExMemoryUsage.hs, plutus-core
+# 1.71.0.0). :func:`uplc.ex_memory_usage.memory_usage` is the default measure;
+# the table below lists the builtins whose denotation uses a wrapper. A measure
+# falls back to the default for an argument of the wrong type, which then
+# fails when the builtin runs (Haskell fails it while unlifting).
 
-
-def _integer_costed_literally(c: AST) -> int:
-    """``IntegerCostedLiterally``: ``abs n`` (ExMemoryUsage.hs:305-309)."""
-    if isinstance(c, BuiltinInteger):
-        return abs(c.value)
-    return c.ex_mem()
-
-
-def _num_bytes_costed_as_num_words(c: AST) -> int:
-    """``NumBytesCostedAsNumWords``: ``((abs n - 1) `div` 8) + 1`` (ExMemoryUsage.hs:288-292)."""
-    if isinstance(c, BuiltinInteger):
-        return (abs(c.value) - 1) // 8 + 1
-    return c.ex_mem()
-
-
-def _int_argument(c: AST) -> int:
-    """``ExMemoryUsage Int``: always 1 (ExMemoryUsage.hs:344-346)."""
-    return 1
-
-
-def _value_max_depth(c: AST) -> int:
-    """``ValueMaxDepth`` (ExMemoryUsage.hs:472-482)."""
-    if isinstance(c, BuiltinValue):
-        return _value.max_depth(c.entries)
-    return c.ex_mem()
-
-
-def _value_outer_depth(c: AST) -> int:
-    """``ValueOuterDepth`` (ExMemoryUsage.hs:443-451)."""
-    if isinstance(c, BuiltinValue):
-        return _value.outer_depth(c.entries)
-    return c.ex_mem()
-
-
-def _value_outer_size(c: AST) -> int:
-    """``ValueOuterSize``: the number of currencies (ExMemoryUsage.hs:428-432)."""
-    if isinstance(c, BuiltinValue):
-        return len(c.entries)
-    return c.ex_mem()
-
-
-def _data_node_count(c: AST) -> int:
-    """``DataNodeCount`` (ExMemoryUsage.hs:400-413)."""
-    if isinstance(c, PlutusData):
-        return _data_codec.node_count(c)
-    return c.ex_mem()
-
-
-#: Per builtin, the measure of each argument position (``None``: ``ex_mem``).
+#: Per builtin, the measure of each argument position (``None``: ``memoryUsage``).
 #: From the argument types of each denotation in PlutusCore/Default/Builtins.hs.
 BUILTIN_ARGUMENT_MEASURES = {
-    # replicateByteD :: NumBytesCostedAsNumWords -> Word8 -> ... (Builtins.hs:2248-2254)
-    BuiltInFun.ReplicateByte: (_num_bytes_costed_as_num_words, None),
+    # integerToByteStringDenotation :: Bool -> NumBytesCostedAsNumWords -> Integer -> ...
+    # (Builtins.hs:2112-2116)
+    BuiltInFun.IntegerToByteString: (None, _exmem.num_bytes_costed_as_num_words, None),
+    # replicateByteD :: NumBytesCostedAsNumWords -> Word8 -> ... (Builtins.hs:2249-2250)
+    BuiltInFun.ReplicateByte: (_exmem.num_bytes_costed_as_num_words, _exmem.one),
     # dropListDenotation :: IntegerCostedLiterally -> ... (Builtins.hs:2346-2349)
-    BuiltInFun.DropList: (_integer_costed_literally, None),
+    BuiltInFun.DropList: (_exmem.integer_costed_literally, None),
     # indexArrayDenotation :: SomeConstant uni (Vector a) -> Int -> ... (Builtins.hs:2414)
-    BuiltInFun.IndexArray: (None, _int_argument),
-    # insertCoinDenotation :: ... -> ValueMaxDepth -> ... (Builtins.hs:2445-2450)
-    BuiltInFun.InsertCoin: (None, None, None, _value_max_depth),
-    # lookupCoinDenotation :: ... -> ValueMaxDepth -> Integer (Builtins.hs:2458)
-    BuiltInFun.LookupCoin: (None, None, _value_max_depth),
-    # unValueDataDenotation :: DataNodeCount -> ... (Builtins.hs:2487)
-    BuiltInFun.UnValueData: (_data_node_count,),
-    # keepPoliciesDenotation / dropPoliciesDenotation :: [ByteString] -> ValueOuterDepth -> ...
-    # (Builtins.hs:2532, 2539)
-    # policiesDenotation :: ValueOuterSize -> [ByteString] (Builtins.hs:2517-2523)
-    BuiltInFun.Policies: (_value_outer_size,),
-    BuiltInFun.KeepPolicies: (None, _value_outer_depth),
-    BuiltInFun.DropPolicies: (None, _value_outer_depth),
+    BuiltInFun.IndexArray: (None, _exmem.one),
+    # insertCoinDenotation :: ... -> ValueMaxDepth -> ... (Builtins.hs:2445-2451)
+    BuiltInFun.InsertCoin: (None, None, None, _exmem.value_max_depth),
+    # lookupCoinDenotation :: ... -> ValueMaxDepth -> Integer (Builtins.hs:2458-2459)
+    BuiltInFun.LookupCoin: (None, None, _exmem.value_max_depth),
+    # unValueDataDenotation :: DataNodeCount -> ... (Builtins.hs:2487-2488)
+    BuiltInFun.UnValueData: (_exmem.data_node_count,),
+    # policiesDenotation :: ValueOuterSize -> [ByteString] (Builtins.hs:2518-2519)
+    BuiltInFun.Policies: (_exmem.value_outer_size,),
+    # keepPolicies / dropPolicies :: [ByteString] -> ValueOuterDepth -> ...
+    # (Builtins.hs:2532-2533 and the dropPolicies denotation after it)
+    BuiltInFun.KeepPolicies: (None, _exmem.value_outer_depth),
+    BuiltInFun.DropPolicies: (None, _exmem.value_outer_depth),
 }
+
+
+def _measures(builtin: BuiltInFun, semantics_variant: BuiltinSemanticsVariant):
+    measures = variant_measures(builtin, semantics_variant)
+    if measures is None:
+        measures = BUILTIN_ARGUMENT_MEASURES.get(builtin)
+    return measures
+
+
+def argument_streams(
+    builtin: BuiltInFun,
+    arguments,
+    semantics_variant: BuiltinSemanticsVariant = DEFAULT_SEMANTICS_VARIANT,
+):
+    """Lazy size streams of a builtin's arguments, one thunk per argument.
+
+    Haskell computes ``memoryUsage`` lazily and shares it between the CPU and
+    the memory costing function (``onMemoryUsages``, CostingFun/Core.hs:71-93):
+    each thunk computes its stream once, and only if a costing function asks.
+    """
+    measures = _measures(builtin, semantics_variant)
+    thunks = []
+    for i, arg in enumerate(arguments):
+        m = measures[i] if measures is not None and i < len(measures) else None
+        thunks.append(_LazySize(m or _exmem.memory_usage, arg))
+    return thunks
+
+
+class _LazySize:
+    __slots__ = ("_measure", "_arg", "_stream")
+
+    def __init__(self, measure, arg):
+        self._measure = measure
+        self._arg = arg
+        self._stream = None
+
+    def __call__(self):
+        if self._stream is None:
+            self._stream = self._measure(self._arg)
+        return self._stream
 
 
 def argument_sizes(
@@ -136,35 +134,47 @@ def argument_sizes(
     arguments,
     semantics_variant: BuiltinSemanticsVariant = DEFAULT_SEMANTICS_VARIANT,
 ) -> List[int]:
-    """The sizes a builtin's costing function is applied to.
+    """The summed sizes (``sumCostStream``) a builtin's costing function sees.
 
     The measures can depend on the semantics variant
     (:func:`uplc.builtin_semantics.variant_measures`).
     """
-    measures = variant_measures(builtin, semantics_variant)
-    if measures is None:
-        measures = BUILTIN_ARGUMENT_MEASURES.get(builtin)
-    if measures is None:
-        return [arg.ex_mem() for arg in arguments]
     return [
-        (m(arg) if m is not None else arg.ex_mem())
-        for m, arg in zip(measures, arguments)
+        sum_cost_stream(t())
+        for t in argument_streams(builtin, arguments, semantics_variant)
     ]
 
 
-#: ``maxBound :: SatInt``: ``ExCPU`` and ``ExMemory`` are saturating ``Int64``s
-#: (``Data.SatInt``; ExMemory.hs:40-72 of plutus-core 1.71.0.0), so a spent
-#: budget never reads more than this.
-SAT_INT_MAX = (1 << 63) - 1
+def builtin_budget_stream(
+    model: BuiltinCostModel,
+    builtin: BuiltInFun,
+    arguments,
+    semantics_variant: BuiltinSemanticsVariant = DEFAULT_SEMANTICS_VARIANT,
+) -> List[Tuple[int, int]]:
+    """The ``ExBudgetStream`` of a saturated builtin application.
 
-
-def _saturate(b: Budget) -> Budget:
-    """The spent budget as Haskell reports it: each component capped at ``maxBound``.
-
-    Costs are non-negative, so the saturating sum Haskell accumulates equals the
-    exact sum capped once at the end.
+    ``runCostingFun<N>Arguments`` (CostingFun/Core.hs): the CPU and memory
+    costing functions run on the shared argument size streams, and their
+    streams are zipped (``zipCostStream``).
     """
-    return Budget(cpu=min(b.cpu, SAT_INT_MAX), memory=min(b.memory, SAT_INT_MAX))
+    if builtin not in model.cpu or builtin not in model.memory:
+        raise RuntimeError(
+            f"No cost model entry for builtin {builtin!r}. "
+            f"This builtin may not be available in the selected Plutus version."
+        )
+    sizes = argument_streams(builtin, arguments, semantics_variant)
+    return zip_cost_stream(
+        model.cpu[builtin].stream(*sizes), model.memory[builtin].stream(*sizes)
+    )
+
+
+#: ``maxBound :: SatInt``: ``ExCPU`` and ``ExMemory`` are saturating ``Int64``s
+#: (``Data.SatInt``; ExMemory.hs of plutus-core 1.71.0.0).
+SAT_INT_MAX = MAX_BOUND
+
+#: ``defaultSlippage`` (UntypedPlutusCore/Evaluation/Machine/Cek/Internal.hs:418-421):
+#: machine steps are spent in batches of this many (Note [Cost slippage]).
+DEFAULT_SLIPPAGE = 200
 
 
 AST_TO_CEK_OP_MAP = {
@@ -205,7 +215,7 @@ class Machine:
         budget: Budget,
         cek_machine_cost_model: CekMachineCostModel,
         builtin_cost_model: BuiltinCostModel,
-        slippage: int = 5,
+        slippage: int = DEFAULT_SLIPPAGE,
         semantics_variant: BuiltinSemanticsVariant = DEFAULT_SEMANTICS_VARIANT,
         builtin_caser: Optional[BuiltinCaser] = None,
     ):
@@ -218,11 +228,52 @@ class Machine:
         self.builtin_caser = builtin_caser
 
     # Cost methods
+    #
+    # Two budgeting modes, as ``UntypedPlutusCore.Evaluation.Machine.Cek.ExBudgetMode``:
+    #
+    # * ``restricting`` (ExBudgetMode.hs:121-157): the remaining budget starts at
+    #   ``budget``; each spend subtracts with ``SatInt`` arithmetic and fails as
+    #   soon as either component is negative. The spent budget is
+    #   ``initB `minusExBudget` remaining``.
+    # * ``counting`` (ExBudgetMode.hs:47-70): each spend is added with ``SatInt``
+    #   arithmetic and nothing fails.
+    #
+    # An ``ExRestrictingBudget`` is a pair of ``SatInt``s, so a budget whose two
+    # components both exceed ``maxBound`` (such as ``1 << 256``) selects
+    # counting mode; otherwise each component is narrowed to ``maxBound``.
+
+    def _start_budgeting(self):
+        self._counting = self.budget.cpu > MAX_BOUND and self.budget.memory > MAX_BOUND
+        self._init_cpu = from_integer(self.budget.cpu)
+        self._init_mem = from_integer(self.budget.memory)
+        if self._counting:
+            self._cpu, self._mem = 0, 0
+        else:
+            self._cpu, self._mem = self._init_cpu, self._init_mem
+        self.remaining_budget = Budget(self._cpu, self._mem)
+
+    def _spend(self, cpu: int, mem: int):
+        """``spendBudget``: spend one ``ExBudget``."""
+        if self._counting:
+            self._cpu = from_integer(self._cpu + cpu)
+            self._mem = from_integer(self._mem + mem)
+            return
+        self._cpu = from_integer(self._cpu - cpu)
+        self._mem = from_integer(self._mem - mem)
+        self.remaining_budget = Budget(self._cpu, self._mem)
+        if self._cpu < 0 or self._mem < 0:
+            raise RuntimeError("Exhausted budget")
+
+    def _spent(self) -> Budget:
+        if self._counting:
+            return Budget(self._cpu, self._mem)
+        return Budget(
+            from_integer(self._init_cpu - self._cpu),
+            from_integer(self._init_mem - self._mem),
+        )
 
     def spend_budget(self, budget: Budget):
-        self.remaining_budget -= budget
-        if self.remaining_budget.exhausted():
-            raise RuntimeError("Exhausted budget")
+        self._spend(budget.cpu, budget.memory)
 
     def step_and_maybe_spend(self, term: AST):
         step = [op for ast, op in AST_TO_CEK_OP_MAP.items() if isinstance(term, ast)][0]
@@ -232,11 +283,17 @@ class Machine:
             self.spend_unbudgeted_steps()
 
     def spend_unbudgeted_steps(self):
+        """``spendAccumulatedBudget`` (Cek/Internal.hs:1010-1027).
+
+        For each step kind, ``stimes w (cekStepCost kind)``: the step count
+        times the step cost, in ``SatInt`` arithmetic, spent kind by kind.
+        """
         for cek_op in CekOp:
-            self.spend_budget(
-                self.unbudgeted_steps[cek_op]
-                * budget_cost_of_op_on_model(self.cek_machine_cost_model, cek_op, 0)
-            )
+            w = self.unbudgeted_steps[cek_op]
+            if not w:
+                continue
+            step = budget_cost_of_op_on_model(self.cek_machine_cost_model, cek_op, 0)
+            self._spend(from_integer(w * step.cpu), from_integer(w * step.memory))
         self.unbudgeted_steps = defaultdict(int)
 
     # Compute methods
@@ -250,7 +307,7 @@ class Machine:
                 [],
                 Budget(0, 0),
             )
-        self.remaining_budget = copy.copy(self.budget)
+        self._start_budgeting()
         self.logs = []
         caser = self.builtin_caser
         if caser is None:
@@ -266,11 +323,15 @@ class Machine:
                 program.term,
             )
         ]
-        self.spend_budget(
-            budget_cost_of_op_on_model(self.cek_machine_cost_model, CekOp.Startup, 0)
-        )
-
         try:
+            # runCekM (Cek/Internal.hs): the startup cost is spent inside the
+            # evaluation, so a budget below it is an evaluation failure with
+            # the (negative) remaining budget, not an exception out of eval.
+            self.spend_budget(
+                budget_cost_of_op_on_model(
+                    self.cek_machine_cost_model, CekOp.Startup, 0
+                )
+            )
             while stack:
                 step = stack.pop()
                 if isinstance(step, Compute):
@@ -290,7 +351,7 @@ class Machine:
         return ComputationResult(
             res,
             self.logs,
-            _saturate(self.budget - self.remaining_budget),
+            self._spent(),
         )
 
     def compute(self, term: AST, context: Context, state: frozendict.frozendict):
@@ -498,15 +559,15 @@ class Machine:
                     # saturation (PlutusCore/Builtin/Meaning.hs:231-260); a
                     # failure is an evaluation failure.
                     check_unlifting(function.builtin, arguments, self.semantics_variant)
-                    cost = budget_cost_of_op_on_model(
+                    # evalBuiltinApp: spend the budget stream element by
+                    # element, then run the denotation (Cek/Internal.hs:1052-1074).
+                    for cpu, mem in builtin_budget_stream(
                         self.builtin_cost_model,
                         function.builtin,
-                        *argument_sizes(
-                            function.builtin, arguments, self.semantics_variant
-                        ),
-                        values=arguments,
-                    )
-                    self.spend_budget(cost)
+                        arguments,
+                        self.semantics_variant,
+                    ):
+                        self._spend(cpu, mem)
                     if function.builtin == BuiltInFun.Trace:
                         # Hack to add this side effect to the machine
                         self.logs.append(arguments[0].value)

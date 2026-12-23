@@ -2,3 +2,7 @@ https://github.com/IntersectMBO/plutus/commit/00beff4c8be236fa39123afd956abd910a
 The entries for the 19 builtins with flat tags 87-105 (expModInteger ... dropPolicies)
 were appended from plutus-core/cost-model/data/builtinCostModelE.json at plutus tag
 1.71.0.0 (commit 261766ad1d582bce8c86bad1af7a3b0e5355b21c); see ../plutus-1.71.0.0.
+The replicateByte entry used a costing type no plutus cost model has
+("literal_in_x"); it is now the "linear_in_x" entry of builtinCostModelE.json at
+1.71.0.0 (the argument is measured as NumBytesCostedAsNumWords, as the
+replicateByte denotation does in PlutusCore/Default/Builtins.hs).
