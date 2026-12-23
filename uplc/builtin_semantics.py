@@ -177,10 +177,18 @@ _ENSURABLE_BYTESTRING_EXTRA: Dict[BuiltInFun, Tuple[Tuple[int, Check], ...]] = {
 }
 
 
+#: Arguments that are ``Word8`` in every variant.
+_WORD8_ARGS_ALL: Dict[BuiltInFun, Tuple[int, ...]] = {
+    # replicateByteD :: NumBytesCostedAsNumWords -> Word8 -> ... (Builtins.hs:2248-2251)
+    _F.ReplicateByte: (1,),
+}
+
+
 def _checks(
     builtin: BuiltInFun, semvar: BuiltinSemanticsVariant
 ) -> Tuple[Tuple[int, Check], ...]:
     out: List[Tuple[int, Check]] = [(i, _int) for i in _INT_ARGS_ALL.get(builtin, ())]
+    out += [(i, _word8) for i in _WORD8_ARGS_ALL.get(builtin, ())]
     if ensurable_integer(semvar):
         out += [(i, _cinteger) for i in _CINTEGER_ARGS.get(builtin, ())]
         if builtin == _F.ConsByteString:

@@ -1,0 +1,1337 @@
+{
+  "cases": {
+    "builtin/interleaving/iteForceAppForce": {
+      "cpu": 43937,
+      "error": "BuiltinTermArgumentExpectedMachineError",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/interleaving/iteForcedForced": {
+      "cpu": 100,
+      "error": "BuiltinTermArgumentExpectedMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/interleaving/iteUnforcedFullyApplied": {
+      "cpu": 43937,
+      "error": "UnexpectedBuiltinTermArgumentMachineError",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/interleaving/iteUnforcedWithCond": {
+      "cpu": 43937,
+      "error": "UnexpectedBuiltinTermArgumentMachineError",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/interleaving/iteWrongCondTypeFullyAppied": {
+      "cpu": 100,
+      "error": "UnliftingMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/interleaving/multiplyIntegerForceError1": {
+      "cpu": 100,
+      "error": "BuiltinTermArgumentExpectedMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/interleaving/multiplyIntegerForceError2": {
+      "cpu": 100,
+      "error": "BuiltinTermArgumentExpectedMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/interleaving/multiplyIntegerForceError3": {
+      "cpu": 91053,
+      "error": "NonPolymorphicInstantiationMachineError",
+      "kind": "fail",
+      "mem": 102
+    },
+    "builtin/semantics/bls12_381-cardano-crypto-tests/G1/uncompress/off-curve": {
+      "cpu": 52948222,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 118
+    },
+    "builtin/semantics/bls12_381-cardano-crypto-tests/G1/uncompress/out-of-group": {
+      "cpu": 52948222,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 118
+    },
+    "builtin/semantics/bls12_381-cardano-crypto-tests/G2/uncompress/off-curve": {
+      "cpu": 74698572,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 136
+    },
+    "builtin/semantics/bls12_381-cardano-crypto-tests/G2/uncompress/out-of-group": {
+      "cpu": 74698572,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 136
+    },
+    "builtin/semantics/bls12_381_G1_hashToGroup/hash-dst-len-256": {
+      "cpu": 52541911,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 118
+    },
+    "builtin/semantics/bls12_381_G1_multiScalarMul/multiScalarMul-13b": {
+      "cpu": 790486462,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 418
+    },
+    "builtin/semantics/bls12_381_G1_multiScalarMul/multiScalarMul-13d": {
+      "cpu": 790486462,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 418
+    },
+    "builtin/semantics/bls12_381_G1_uncompress/bad-zero-01": {
+      "cpu": 52948222,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 118
+    },
+    "builtin/semantics/bls12_381_G1_uncompress/bad-zero-02": {
+      "cpu": 52948222,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 118
+    },
+    "builtin/semantics/bls12_381_G1_uncompress/bad-zero-03": {
+      "cpu": 52948222,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 118
+    },
+    "builtin/semantics/bls12_381_G1_uncompress/off-curve": {
+      "cpu": 52948222,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 118
+    },
+    "builtin/semantics/bls12_381_G1_uncompress/on-curve-bit1-clear": {
+      "cpu": 52948222,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 118
+    },
+    "builtin/semantics/bls12_381_G1_uncompress/on-curve-serialised-not-compressed": {
+      "cpu": 52948222,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 118
+    },
+    "builtin/semantics/bls12_381_G1_uncompress/out-of-group": {
+      "cpu": 52948222,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 118
+    },
+    "builtin/semantics/bls12_381_G1_uncompress/too-long": {
+      "cpu": 52948222,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 118
+    },
+    "builtin/semantics/bls12_381_G1_uncompress/too-short": {
+      "cpu": 52948222,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 118
+    },
+    "builtin/semantics/bls12_381_G2_hashToGroup/hash-dst-len-256": {
+      "cpu": 166922250,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 136
+    },
+    "builtin/semantics/bls12_381_G2_multiScalarMul/multiScalarMul-13b": {
+      "cpu": 1470329479,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 544
+    },
+    "builtin/semantics/bls12_381_G2_multiScalarMul/multiScalarMul-13d": {
+      "cpu": 1470329479,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 544
+    },
+    "builtin/semantics/bls12_381_G2_uncompress/bad-zero-01": {
+      "cpu": 74698572,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 136
+    },
+    "builtin/semantics/bls12_381_G2_uncompress/bad-zero-02": {
+      "cpu": 74698572,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 136
+    },
+    "builtin/semantics/bls12_381_G2_uncompress/bad-zero-03": {
+      "cpu": 74698572,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 136
+    },
+    "builtin/semantics/bls12_381_G2_uncompress/off-curve": {
+      "cpu": 74698572,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 136
+    },
+    "builtin/semantics/bls12_381_G2_uncompress/on-curve-bit1-clear": {
+      "cpu": 74698572,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 136
+    },
+    "builtin/semantics/bls12_381_G2_uncompress/on-curve-serialised-not-compressed": {
+      "cpu": 74698572,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 136
+    },
+    "builtin/semantics/bls12_381_G2_uncompress/out-of-group": {
+      "cpu": 74698572,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 136
+    },
+    "builtin/semantics/bls12_381_G2_uncompress/too-long": {
+      "cpu": 74698572,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 136
+    },
+    "builtin/semantics/bls12_381_G2_uncompress/too-short": {
+      "cpu": 74698572,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 136
+    },
+    "builtin/semantics/consByteString/consByteString-01": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/consByteString/consByteString-02": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/decodeUtf8/decodeUtf8-invalid": {
+      "cpu": 92058,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 106
+    },
+    "builtin/semantics/divideInteger/divideInteger-zero": {
+      "cpu": 132441,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/exp-neg-non-inverse-01": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/exp-neg-non-inverse-02": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-01": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-02": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-03": {
+      "cpu": 1283223,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 102
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-04": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-05": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-06": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-07": {
+      "cpu": 1338091,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-26": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-27": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-28": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-29": {
+      "cpu": 1283223,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 102
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-30": {
+      "cpu": 1283223,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 102
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-31": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-32": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-33": {
+      "cpu": 1176935,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-34": {
+      "cpu": 1959193,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 102
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-35": {
+      "cpu": 1959193,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 102
+    },
+    "builtin/semantics/expModInteger/extra/expModInteger-69": {
+      "cpu": 4833188,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 107
+    },
+    "builtin/semantics/expModInteger/mod-neg": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/expModInteger/mod-zero": {
+      "cpu": 892094,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/headList/headList-02": {
+      "cpu": 83250,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/headList/headPartial": {
+      "cpu": 90493,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 164
+    },
+    "builtin/semantics/ifThenElse/ifThenElse-04": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/ifThenElse/ifThenElse-bad-cond-01": {
+      "cpu": 100,
+      "error": "UnliftingMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/ifThenElse/ifThenElse-bad-cond-02": {
+      "cpu": 100,
+      "error": "UnliftingMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/ifThenElse/ifThenElse-no-force": {
+      "cpu": 100,
+      "error": "UnexpectedBuiltinTermArgumentMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/indexArray/indexArray-02": {
+      "cpu": 232110,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/indexArray/indexArray-03": {
+      "cpu": 232110,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/indexByteString/indexByteStringOOB": {
+      "cpu": 13269,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 104
+    },
+    "builtin/semantics/indexByteString/indexByteStringOverflow": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/insertCoin/key-too-long-1": {
+      "cpu": 390941,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 147
+    },
+    "builtin/semantics/insertCoin/key-too-long-2": {
+      "cpu": 390941,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 147
+    },
+    "builtin/semantics/insertCoin/overflow": {
+      "cpu": 451455,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 201
+    },
+    "builtin/semantics/insertCoin/underflow": {
+      "cpu": 451455,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 201
+    },
+    "builtin/semantics/integerToByteString/big-endian/bounded/max-input-width-too-small": {
+      "cpu": 96759400,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 1124
+    },
+    "builtin/semantics/integerToByteString/big-endian/bounded/max-width-input-too-big": {
+      "cpu": 96917203,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 1124
+    },
+    "builtin/semantics/integerToByteString/big-endian/bounded/negative-input": {
+      "cpu": 1322707,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 103
+    },
+    "builtin/semantics/integerToByteString/big-endian/bounded/negative-width": {
+      "cpu": 1322707,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 103
+    },
+    "builtin/semantics/integerToByteString/big-endian/bounded/too-narrow": {
+      "cpu": 1322707,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/integerToByteString/big-endian/bounded/width-too-big-zero": {
+      "cpu": 1322707,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 1125
+    },
+    "builtin/semantics/integerToByteString/big-endian/unbounded/input-too-big": {
+      "cpu": 96917203,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 1125
+    },
+    "builtin/semantics/integerToByteString/big-endian/unbounded/negative-input": {
+      "cpu": 1322707,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/integerToByteString/little-endian/bounded/max-input-width-too-small": {
+      "cpu": 96759400,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 1124
+    },
+    "builtin/semantics/integerToByteString/little-endian/bounded/max-width-input-too-big": {
+      "cpu": 96917203,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 1124
+    },
+    "builtin/semantics/integerToByteString/little-endian/bounded/negative-input": {
+      "cpu": 1322707,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 103
+    },
+    "builtin/semantics/integerToByteString/little-endian/bounded/negative-width": {
+      "cpu": 1322707,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 103
+    },
+    "builtin/semantics/integerToByteString/little-endian/bounded/too-narrow": {
+      "cpu": 1322707,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/integerToByteString/little-endian/bounded/width-too-big-zero": {
+      "cpu": 1322707,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 1125
+    },
+    "builtin/semantics/integerToByteString/little-endian/unbounded/input-too-big": {
+      "cpu": 96917203,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 1125
+    },
+    "builtin/semantics/integerToByteString/little-endian/unbounded/negative-input": {
+      "cpu": 1322707,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/mkCons/divideInteger": {
+      "cpu": 132441,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/mkCons/mkCons-fail": {
+      "cpu": 79705,
+      "error": "UnliftingMachineError",
+      "kind": "fail",
+      "mem": 164
+    },
+    "builtin/semantics/modInteger/modInteger-zero": {
+      "cpu": 132441,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/quotientInteger/quotientInteger-zero": {
+      "cpu": 132441,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/readBit/case-01": {
+      "cpu": 95436,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/readBit/case-02": {
+      "cpu": 95436,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/readBit/case-03": {
+      "cpu": 95436,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/readBit/case-04": {
+      "cpu": 95436,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/readBit/case-13": {
+      "cpu": 95436,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/readBit/case-14": {
+      "cpu": 95436,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/readBit/case-18": {
+      "cpu": 95436,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/readBit/case-19": {
+      "cpu": 95436,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/readBit/case-20": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/readBit/case-21": {
+      "cpu": 95436,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/readBit/case-22": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/remainderInteger/remainderInteger-zero": {
+      "cpu": 132441,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/replicateByte/case-01": {
+      "cpu": 180453,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 102
+    },
+    "builtin/semantics/replicateByte/case-02": {
+      "cpu": 180453,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 102
+    },
+    "builtin/semantics/replicateByte/case-03": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/replicateByte/case-04": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/replicateByte/case-05": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/replicateByte/case-06": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/replicateByte/case-10": {
+      "cpu": 343269,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 1126
+    },
+    "builtin/semantics/rotateByteString/case-16": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/rotateByteString/case-18": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/scaleValue/overflow": {
+      "cpu": 384331,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 143
+    },
+    "builtin/semantics/scaleValue/underflow": {
+      "cpu": 384331,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 143
+    },
+    "builtin/semantics/shiftByteString/case-13": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/shiftByteString/case-15": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "builtin/semantics/tailList/tailList-01": {
+      "cpu": 81763,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/tailList/tailList-partial": {
+      "cpu": 89006,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 164
+    },
+    "builtin/semantics/unBData/unBData-fail": {
+      "cpu": 20242,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/unConstrData/unConstrData-fail": {
+      "cpu": 24688,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/unIData/unIData-fail": {
+      "cpu": 20844,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/unListData/unListData-fail": {
+      "cpu": 26033,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/unMapData/unMapData-fail": {
+      "cpu": 24723,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/unValueData/currency-key-too-long": {
+      "cpu": 644100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 204
+    },
+    "builtin/semantics/unValueData/data-duplicate-currencies": {
+      "cpu": 1158536,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 276
+    },
+    "builtin/semantics/unValueData/data-duplicate-currencies-cancel": {
+      "cpu": 2702036,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 492
+    },
+    "builtin/semantics/unValueData/data-duplicate-currencies-merge": {
+      "cpu": 2702036,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 492
+    },
+    "builtin/semantics/unValueData/data-duplicate-tokens": {
+      "cpu": 901314,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 240
+    },
+    "builtin/semantics/unValueData/data-empty-tokens": {
+      "cpu": 386894,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 168
+    },
+    "builtin/semantics/unValueData/data-unordered-currencies": {
+      "cpu": 1158536,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 276
+    },
+    "builtin/semantics/unValueData/data-unordered-tokens": {
+      "cpu": 901314,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 240
+    },
+    "builtin/semantics/unValueData/data-zero-quantity": {
+      "cpu": 901314,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 240
+    },
+    "builtin/semantics/unValueData/data-zero-sum": {
+      "cpu": 901314,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 240
+    },
+    "builtin/semantics/unValueData/non-bytestring-currency": {
+      "cpu": 644100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 204
+    },
+    "builtin/semantics/unValueData/non-bytestring-token": {
+      "cpu": 644100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 204
+    },
+    "builtin/semantics/unValueData/non-integer-quantity": {
+      "cpu": 644100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 204
+    },
+    "builtin/semantics/unValueData/non-map-bytes": {
+      "cpu": 129696,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/unValueData/non-map-constr": {
+      "cpu": 129696,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/unValueData/non-map-integer": {
+      "cpu": 129696,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/unValueData/non-map-list": {
+      "cpu": 129696,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 132
+    },
+    "builtin/semantics/unValueData/non-map-tokens": {
+      "cpu": 386894,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 168
+    },
+    "builtin/semantics/unValueData/quantity-overflow": {
+      "cpu": 644100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 204
+    },
+    "builtin/semantics/unValueData/quantity-underflow": {
+      "cpu": 644100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 204
+    },
+    "builtin/semantics/unValueData/token-key-too-long": {
+      "cpu": 644100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 204
+    },
+    "builtin/semantics/unionValue/overflow": {
+      "cpu": 429867,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 184
+    },
+    "builtin/semantics/unionValue/underflow": {
+      "cpu": 429867,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 184
+    },
+    "builtin/semantics/valueContains/neg-empty": {
+      "cpu": 622497,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/valueContains/neg-neg-eq": {
+      "cpu": 648757,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/valueContains/neg-neg-gt": {
+      "cpu": 648757,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/valueContains/neg-neg-lt": {
+      "cpu": 648757,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/valueContains/neg-pos": {
+      "cpu": 648757,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/valueContains/pos-neg": {
+      "cpu": 648757,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/verifyEcdsaSecp256k1Signature/invalid-key": {
+      "cpu": 43053643,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifyEcdsaSecp256k1Signature/long-key": {
+      "cpu": 43053643,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifyEcdsaSecp256k1Signature/long-msg": {
+      "cpu": 43053643,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifyEcdsaSecp256k1Signature/long-sig": {
+      "cpu": 43053643,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifyEcdsaSecp256k1Signature/short-key": {
+      "cpu": 43053643,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifyEcdsaSecp256k1Signature/short-msg": {
+      "cpu": 43053643,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifyEcdsaSecp256k1Signature/short-sig": {
+      "cpu": 43053643,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifyEcdsaSecp256k1Signature/test-vector-16": {
+      "cpu": 43346883,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 114
+    },
+    "builtin/semantics/verifyEcdsaSecp256k1Signature/test-vector-17": {
+      "cpu": 43346883,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 114
+    },
+    "builtin/semantics/verifyEcdsaSecp256k1Signature/test-vector-18": {
+      "cpu": 43346883,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 114
+    },
+    "builtin/semantics/verifyEd25519Signature/long-key": {
+      "cpu": 53398544,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifyEd25519Signature/long-sig": {
+      "cpu": 53398544,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifyEd25519Signature/short-key": {
+      "cpu": 53398544,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifyEd25519Signature/short-sig": {
+      "cpu": 53398544,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifySchnorrSecp256k1Signature/long-key": {
+      "cpu": 43600691,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifySchnorrSecp256k1Signature/long-sig": {
+      "cpu": 43600691,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifySchnorrSecp256k1Signature/short-key": {
+      "cpu": 43600691,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifySchnorrSecp256k1Signature/short-sig": {
+      "cpu": 43600691,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifySchnorrSecp256k1Signature/test-vector-05": {
+      "cpu": 43679615,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/verifySchnorrSecp256k1Signature/test-vector-14": {
+      "cpu": 43679615,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 110
+    },
+    "builtin/semantics/writeBits/case-01": {
+      "cpu": 300093,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-02": {
+      "cpu": 300093,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-03": {
+      "cpu": 300093,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-04": {
+      "cpu": 318941,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-05": {
+      "cpu": 300093,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-06": {
+      "cpu": 318941,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-07": {
+      "cpu": 318941,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-08": {
+      "cpu": 300093,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-09": {
+      "cpu": 318941,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-10": {
+      "cpu": 318941,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-19": {
+      "cpu": 300093,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-28": {
+      "cpu": 300093,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-47": {
+      "cpu": 300093,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "builtin/semantics/writeBits/case-48": {
+      "cpu": 300093,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 101
+    },
+    "example/DivideByZero": {
+      "cpu": 1550405,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 129
+    },
+    "example/DivideByZeroDrop": {
+      "cpu": 698669,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 113
+    },
+    "term/argExpected": {
+      "cpu": 100,
+      "error": "BuiltinTermArgumentExpectedMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/case/case-05": {
+      "cpu": 100,
+      "error": "NonConstrScrutinizedMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/case/case-06": {
+      "cpu": 100,
+      "error": "NonFunctionalApplicationMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/case/case-09": {
+      "cpu": 100,
+      "error": "MissingCaseBranchMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/bool/bool-04": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/bool/bool-05": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/bool/bool-06": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/bool/bool-07": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/data/data-03": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/data/data-04": {
+      "cpu": 100,
+      "error": "NonFunctionalApplicationMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/data/data-05": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/integer/integer-01": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/integer/integer-03": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/integer/integer-04": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/list/list-04": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/list/list-05": {
+      "cpu": 100,
+      "error": "NonFunctionalApplicationMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/list/list-06": {
+      "cpu": 100,
+      "error": "NonFunctionalApplicationMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/list/list-07": {
+      "cpu": 100,
+      "error": "NonFunctionalApplicationMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/pair/pair-03": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/pair/pair-04": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/pair/pair-05": {
+      "cpu": 100,
+      "error": "NonFunctionalApplicationMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/unit/unit-02": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constant-case/unit/unit-03": {
+      "cpu": 100,
+      "error": "CekCaseBuiltinError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constr/constr-04": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/constr/constr-05": {
+      "cpu": 100,
+      "error": "CekEvaluationFailure",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/force/force-1": {
+      "cpu": 100,
+      "error": "NonPolymorphicInstantiationMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/force/force-4": {
+      "cpu": 100,
+      "error": "NonPolymorphicInstantiationMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/nonFunctionalApplication": {
+      "cpu": 100,
+      "error": "NonFunctionalApplicationMachineError",
+      "kind": "fail",
+      "mem": 100
+    },
+    "term/unlifting-sat": {
+      "cpu": 100,
+      "error": "UnliftingMachineError",
+      "kind": "fail",
+      "mem": 100
+    }
+  },
+  "uplc": "plutus 1.71.0.0 uplc evaluate -c"
+}

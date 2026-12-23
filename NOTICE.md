@@ -34,6 +34,10 @@ repository come from other projects, under the terms listed here.
   plutus 1.71.0.0 `uplc` executable on the inputs those tests build (for the
   last one, the conformance corpus above evaluated under semantics variants
   A to F).
+* `tests/golden/corpus_error_classes.golden.json` and
+  `tests/golden/deep_terms.golden.json` record the plutus 1.71.0.0 `uplc
+  evaluate` error, result and budget for the conformance corpus's failing
+  cases and for the deep programs of `tests/oracle/deep_term_cases.py`.
 
 ## Plutus cost models (Apache-2.0)
 

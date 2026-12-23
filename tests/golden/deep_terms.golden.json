@@ -1,0 +1,169 @@
+{
+  "cases": {
+    "add_chain_100000": {
+      "counting": {
+        "cpu": 16520816100,
+        "kind": "ok",
+        "mem": 40200200,
+        "result_flat_sha256": "8b3efe44714b71878240fab37e87d163c960a40f20c13052fa0bd4d94e82f421"
+      },
+      "program_sha256": "d28d387431482f6763ae80312564a85f5463efb33b98b57347cef83156a45476"
+    },
+    "apply_lambda_100000": {
+      "counting": {
+        "cpu": 4800016100,
+        "kind": "ok",
+        "mem": 30000200,
+        "result_flat_sha256": "6f5c2889f5b3c5e301eb48cbc403ee0e425cea86fccaf98138bde38417dcfbe1"
+      },
+      "program_sha256": "b48c5ab6976db9f5782874e62c91f1b6d144e5296b702bcbb33d46d379103cf5",
+      "restricting": {
+        "cpu_limit": 10000000000,
+        "error": "CekOutOfExError",
+        "kind": "fail",
+        "mem_limit": 1000000,
+        "remaining": [
+          9839999900,
+          -100
+        ]
+      }
+    },
+    "apply_lambda_2000": {
+      "counting": {
+        "cpu": 96016100,
+        "kind": "ok",
+        "mem": 600200,
+        "result_flat_sha256": "6f5c2889f5b3c5e301eb48cbc403ee0e425cea86fccaf98138bde38417dcfbe1"
+      },
+      "program_sha256": "2e6c99aa133622eab23a5fe10e1886117045eb50509dc419b71d442793514971"
+    },
+    "apply_lambda_20000": {
+      "counting": {
+        "cpu": 960016100,
+        "kind": "ok",
+        "mem": 6000200,
+        "result_flat_sha256": "6f5c2889f5b3c5e301eb48cbc403ee0e425cea86fccaf98138bde38417dcfbe1"
+      },
+      "program_sha256": "07e9a468de7d03bbab33a98ea2e3d9fecbd7638344475d9662f3a83ca4785cd8"
+    },
+    "apply_lambda_error_100000": {
+      "counting": {
+        "cpu": 4800000100,
+        "error": "CekEvaluationFailure",
+        "kind": "fail",
+        "mem": 30000100
+      },
+      "program_sha256": "1791a5169f9df9c3a908ffba18c9e8eaee45465179b6dabf89731da9a9d227a9"
+    },
+    "case_nested_50000": {
+      "counting": {
+        "cpu": 3200016100,
+        "kind": "ok",
+        "mem": 20000200,
+        "result_flat_sha256": "c38b02ae1e334d56848f04ae0bd3760cff908fe9c365dd9ca3b09390a50a6fc9"
+      },
+      "program_sha256": "a5e4cd9d74b88bc5d1f87726318249f15fe4b64a6822f5ace0e8a17bedb0af3c"
+    },
+    "constr_nested_5000": {
+      "counting": {
+        "cpu": 80016100,
+        "kind": "ok",
+        "mem": 500200,
+        "result_flat_sha256": "e33f7db86a1be217eb757387fd993efad47ac3721167c25f5a81e7b53e10579e"
+      },
+      "program_sha256": "e33f7db86a1be217eb757387fd993efad47ac3721167c25f5a81e7b53e10579e"
+    },
+    "constr_wide_100000": {
+      "counting": {
+        "cpu": 1600016100,
+        "kind": "ok",
+        "mem": 10000200,
+        "result_flat_sha256": "40e97b078e20423c13dab52edc6574426501c37f1ec5c6d4deb3e42fd67356dc"
+      },
+      "program_sha256": "40e97b078e20423c13dab52edc6574426501c37f1ec5c6d4deb3e42fd67356dc"
+    },
+    "delay_closure_5000": {
+      "counting": {
+        "cpu": 64100,
+        "kind": "ok",
+        "mem": 500,
+        "result_flat_sha256": "5089013ced6fb9d94b37270edf36b2a9fc8c4e2530091a48479a93620b98810c"
+      },
+      "program_sha256": "a3dadfc53263ab5ab86f5e4e7cab26ee6b1fcb7079a033df3a3c10c39fca34d1"
+    },
+    "error_deep_200000": {
+      "counting": {
+        "cpu": 6400000100,
+        "error": "CekEvaluationFailure",
+        "kind": "fail",
+        "mem": 40000100
+      },
+      "program_sha256": "0cc66a927d3e684f88893ec379b6d9688c0c3d23cda24f87105ca72e3ff997ae"
+    },
+    "force_delay_2000": {
+      "counting": {
+        "cpu": 64016100,
+        "kind": "ok",
+        "mem": 400200,
+        "result_flat_sha256": "c7a063cbfd7a2116095034674d7fd32a09dc7d8fb05164028155656622d53fbe"
+      },
+      "program_sha256": "5f7f55ac749be1a17c14f820c97b4813875f0a2ffd6ffe9dffe56cb60c467273"
+    },
+    "force_delay_20000": {
+      "counting": {
+        "cpu": 640016100,
+        "kind": "ok",
+        "mem": 4000200,
+        "result_flat_sha256": "c7a063cbfd7a2116095034674d7fd32a09dc7d8fb05164028155656622d53fbe"
+      },
+      "program_sha256": "57da991b407b18c0ed5818cdcbbda301e055d041ae382e9603e87bbd4e690ce1"
+    },
+    "force_delay_200000": {
+      "counting": {
+        "cpu": 6400016100,
+        "kind": "ok",
+        "mem": 40000200,
+        "result_flat_sha256": "c7a063cbfd7a2116095034674d7fd32a09dc7d8fb05164028155656622d53fbe"
+      },
+      "program_sha256": "df28d74bfa00a2c0a9f18d4a3edf0d4bd71266d47b30c972cabe563ab64a5b42",
+      "restricting": {
+        "cpu_limit": 1000000000,
+        "error": "CekOutOfExError",
+        "kind": "fail",
+        "mem_limit": 14000000,
+        "remaining": [
+          -100,
+          7749900
+        ]
+      }
+    },
+    "force_non_delay_20000": {
+      "counting": {
+        "cpu": 640000100,
+        "error": "NonPolymorphicInstantiationMachineError",
+        "kind": "fail",
+        "mem": 4000100
+      },
+      "program_sha256": "ea9f4838d71860e54d09f5bd43391685c162981f9c953238d187dc2a6c90c4d8"
+    },
+    "lambda_chain_5000": {
+      "counting": {
+        "cpu": 16100,
+        "kind": "ok",
+        "mem": 200,
+        "result_flat_sha256": "64094695a92e9c230c74067713a6f4755eee28a882b09c1a903a27d5b2e857db"
+      },
+      "program_sha256": "64094695a92e9c230c74067713a6f4755eee28a882b09c1a903a27d5b2e857db"
+    },
+    "partial_builtin_deep_arg_5000": {
+      "counting": {
+        "cpu": 96100,
+        "kind": "ok",
+        "mem": 700,
+        "result_flat_sha256": "3fe50b36234c873b235952c0b1c71c412ec7cb0cfa98144f50844a8421ddfd33"
+      },
+      "program_sha256": "3fe50b36234c873b235952c0b1c71c412ec7cb0cfa98144f50844a8421ddfd33"
+    }
+  },
+  "uplc": "plutus 1.71.0.0 uplc evaluate"
+}
