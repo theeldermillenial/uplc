@@ -107,7 +107,7 @@ def get_args():
     a.add_argument(
         "--dialect",
         default=UPLCDialect.Plutus.value,
-        help="The dialect for dumping the parsed UPLC.",
+        help="The textual syntax for dumping the parsed UPLC: plutus-core's (the only one).",
         choices=[d.value for d in UPLCDialect],
     )
     a.add_argument(
