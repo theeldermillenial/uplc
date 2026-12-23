@@ -122,6 +122,14 @@ result = eval(
 Without these arguments `eval` uses variant C with the bundled PlutusV3 network
 configuration.
 
+The ledger's own entry points (plutus-ledger-api 1.71.0.0) are ported too:
+`uplc.ledger_api.serialised_script.deserialise_script` (`deserialiseScript`,
+raising the four `ScriptDecodeError` constructors),
+`uplc.ledger_api.evaluation_context.mk_evaluation_context` (`mkEvaluationContext`)
+and `uplc.ledger_api.eval.evaluate_script_restricting` / `evaluate_script_counting`.
+They return `(logs, budget-or-EvaluationError)`; `str()` of an `EvaluationError`
+is Haskell's `show`, the text a node puts into a `PlutusFailure`.
+
 Costing follows plutus-core 1.71.0.0: argument sizes are the `memoryUsage`
 streams of `ExMemoryUsage` (pairs measure `maxBound`, values that are not
 constants measure 1), costing functions use saturating `SatInt` arithmetic
