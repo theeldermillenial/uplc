@@ -18,10 +18,18 @@ Modules:
   cost models and builtin caser a script is evaluated with
   (``PlutusLedgerApi.V*.EvaluationContext``, ``PlutusLedgerApi.MachineParameters``,
   ``defaultCaserBuiltinFor``). Not ported from vibe-node.
+* :mod:`~uplc.ledger_api.serialised_script`:
+  ``PlutusLedgerApi.Common.SerialisedScript`` (``deserialiseScript``,
+  ``ScriptDecodeError``, ``ScriptForEvaluation``).
+* :mod:`~uplc.ledger_api.evaluation_context`: ``EvaluationContext`` and
+  ``mkEvaluationContext`` of ``PlutusLedgerApi.V{1,2,3,4}.EvaluationContext``.
+* :mod:`~uplc.ledger_api.eval`: ``PlutusLedgerApi.Common.Eval``
+  (``EvaluationError``, ``evaluateScriptRestricting``,
+  ``evaluateScriptCounting``).
 
 :func:`uplc.tools.unflatten` uses :mod:`~uplc.ledger_api.versions` for the
-``deserialiseScript`` checks when it is given a ledger language and a protocol
-version.
+``deserialiseScript`` checks (:mod:`~uplc.ledger_api.serialised_script`) when it
+is given a ledger language and a protocol version.
 """
 
 from .versions import PlutusLedgerLanguage

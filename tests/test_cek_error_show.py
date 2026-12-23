@@ -106,3 +106,22 @@ def test_deep_terms_print_without_recursion(kind: str) -> None:
         expected = "\\" + "i!0" * n + "->1"
     text = render(pretty_term(t))
     assert "".join(text.split()) == expected
+
+
+@pytest.mark.parametrize("digits", [1, 999, 1000, 1001, 4301, 9000, 25000])
+def test_show_integer_ignores_the_host_digit_limit(digits: int) -> None:
+    """Haskell shows any ``Integer``; ``str`` refuses past ``sys.set_int_max_str_digits``."""
+    from uplc.pretty.readable import show_integer
+
+    n = -(10 ** (digits - 1) + 7 * 10 ** (digits // 2) + 3)
+    old = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(0)
+    try:
+        expected = str(n)
+    finally:
+        sys.set_int_max_str_digits(old)
+    sys.set_int_max_str_digits(4300)
+    try:
+        assert show_integer(n) == expected
+    finally:
+        sys.set_int_max_str_digits(old)

@@ -225,9 +225,45 @@ def _escape_text(t: str) -> str:
     return rest
 
 
+_CHUNK_DIGITS = 1000
+
+
+def show_integer(n: int) -> str:
+    """``show :: Integer -> String``, whatever ``sys.set_int_max_str_digits`` is.
+
+    Haskell prints integers of any size. Python's ``str`` refuses past the
+    host's digit limit, so large values are split by divide and conquer on
+    powers of ten (each part well under the limit), without recursion.
+    """
+    if -(10**_CHUNK_DIGITS) < n < 10**_CHUNK_DIGITS:
+        return str(n)
+    sign = "-" if n < 0 else ""
+    n = -n if n < 0 else n
+    # Powers 10^(c * 2^k) up to the size of n.
+    powers = [10**_CHUNK_DIGITS]
+    while powers[-1] * powers[-1] <= n:
+        powers.append(powers[-1] * powers[-1])
+    # Frames: (value, level, pad); level -1 is a chunk below 10^c.
+    out = []
+    stack = [(n, len(powers) - 1, False)]
+    while stack:
+        v, k, pad = stack.pop()
+        if k < 0:
+            out.append(str(v).zfill(_CHUNK_DIGITS) if pad else str(v))
+            continue
+        hi, lo = divmod(v, powers[k])
+        if hi == 0 and not pad:
+            stack.append((lo, k - 1, False))
+            continue
+        # The low half is exactly c * 2^k digits.
+        stack.append((lo, k - 1, True))
+        stack.append((hi, k - 1, pad))
+    return sign + "".join(out)
+
+
 def _show_integer_list(xs) -> str:
     """``show @[Integer]``: ``[1,-2,3]`` (no spaces, no parens on negatives)."""
-    return "[" + ",".join(str(int(x)) for x in xs) + "]"
+    return "[" + ",".join(show_integer(int(x)) for x in xs) + "]"
 
 
 # --- names ----------------------------------------------------------------------------
@@ -329,7 +365,7 @@ def _is_show_list_elem(sample) -> bool:
 def _const_gen(c, ctx):
     """``prettyBy (ConstConfig ctx) c``."""
     if isinstance(c, BuiltinInteger):
-        return text(str(c.value))
+        return text(show_integer(c.value))
     if isinstance(c, BuiltinByteString):
         return text("#" + _hex(c.value))
     if isinstance(c, BuiltinString):
@@ -378,7 +414,9 @@ def _value_gen(v: BuiltinValue):
     """``prettyBy config . Value.toList``: ``[(currency, [(token, quantity)])]``."""
     outer = []
     for currency, tokens in v.entries:
-        inner = [tupled([text("#" + _hex(t)), text(str(q))]) for t, q in tokens]
+        inner = [
+            tupled([text("#" + _hex(t)), text(show_integer(q))]) for t, q in tokens
+        ]
         outer.append(tupled([text("#" + _hex(currency)), align(list_doc(inner))]))
     return align(list_doc(outer))
     yield  # pragma: no cover  (a generator for the driver)
@@ -390,7 +428,7 @@ def _data_gen(d, ctx):
         fields = []
         for f in d.fields:
             fields.append((yield _data_gen(f, BOT_CONTEXT)))
-        head = space_cat(text("Constr"), text(str(d.constructor)))
+        head = space_cat(text("Constr"), text(show_integer(d.constructor)))
         return _iter_app_doc(ctx, head, [align(list_doc(fields))])
     if isinstance(d, PlutusMap):
         pairs = []
@@ -405,7 +443,7 @@ def _data_gen(d, ctx):
             items.append((yield _data_gen(x, BOT_CONTEXT)))
         return _iter_app_doc(ctx, text("List"), [align(list_doc(items))])
     if isinstance(d, PlutusInteger):
-        return _iter_app_doc(ctx, space_cat(text("I"), text(str(d.value))), [])
+        return _iter_app_doc(ctx, space_cat(text("I"), text(show_integer(d.value))), [])
     if isinstance(d, PlutusByteString):
         return _iter_app_doc(ctx, space_cat(text("B"), text("#" + _hex(d.value))), [])
     raise TypeError(f"not Data: {type(d).__name__}")
