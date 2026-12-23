@@ -22,6 +22,7 @@ from .evaluation_exception import (
     CekEvaluationFailure,
     CekOutOfExError,
     BuiltinTermArgumentExpectedMachineError,
+    ForcedCause,
     MissingCaseBranchMachineError,
     NonConstrScrutinizedMachineError,
     NonFunctionalApplicationMachineError,
@@ -868,8 +869,12 @@ class Machine:
         slippage: int = DEFAULT_SLIPPAGE,
         semantics_variant: BuiltinSemanticsVariant = DEFAULT_SEMANTICS_VARIANT,
         builtin_caser: Optional[BuiltinCaser] = None,
+        protocol_version: Optional[int] = None,
     ):
+        """``protocol_version`` is the major protocol version the ledger runs the
+        script in; only ``unavailableCaserBuiltin``'s message quotes it."""
         self.budget = budget
+        self.protocol_version = protocol_version
         self.cek_machine_cost_model = cek_machine_cost_model
         self.builtin_cost_model = builtin_cost_model
         self.slippage = slippage
@@ -945,14 +950,17 @@ class Machine:
 
     # --- evaluation -----------------------------------------------------------------
 
-    def eval(self, program: Program) -> ComputationResult:
+    def eval(self, program: Program, *, free_names: str = "error") -> ComputationResult:
         """``runCekDeBruijn``: evaluate a program.
 
         A :class:`~uplc.evaluation_exception.CekEvaluationException` becomes a
         failed result; any other exception is a bug and propagates.
+        ``free_names`` is :func:`compile_term`'s: ``"keep"`` evaluates an open
+        term (the ledger scope-checks first and lets the machine fail with
+        ``OpenTermEvaluatedMachineError`` on what ``checkScope`` does not see).
         """
         try:
-            term = compile_term(program.term)
+            term = compile_term(program.term, free_names=free_names)
         except FreeVariableError as e:
             # ``deBruijnTerm`` fails before the machine starts.
             return ComputationResult(e, [], Budget(0, 0))
@@ -1132,7 +1140,11 @@ class Machine:
         caser = self._caser
         if caser == BuiltinCaser.UNAVAILABLE:
             # unavailableCaserBuiltin (PlutusCore/Builtin/Case.hs:63-67)
-            return "'case' on values of built-in types is not supported in this protocol version"
+            pv = self.protocol_version
+            return (
+                "'case' on values of built-in types is not supported in protocol version "
+                + (str(pv) if pv is not None else "<unknown>")
+            )
         if isinstance(c, BuiltinUnit):
             return (0, ()) if n == 1 else _out_of_bounds(c, n)
         if isinstance(c, BuiltinBool):
@@ -1174,7 +1186,7 @@ class Machine:
         if type(value) is VBuiltin:
             if value.forces < BuiltInFunForceMap[value.fun] and not value.args:
                 return VBuiltin(value.fun, value.forces + 1, value.args)
-            raise BuiltinTermArgumentExpectedMachineError(value)
+            raise BuiltinTermArgumentExpectedMachineError(ForcedCause(value))
         raise NonPolymorphicInstantiationMachineError(value)
 
     def _apply_builtin(self, fun, arg):
@@ -1262,12 +1274,15 @@ class Machine:
 
 
 def _out_of_bounds(c: Constant, n: int) -> str:
-    """``outOfBoundsErr`` (PlutusCore/Default/Universe.hs:944-951)."""
-    try:
-        shown = c.valuestring()
-    except ValueError:
-        # An integer past ``sys.set_int_max_str_digits``, if a host lowered it.
-        shown = f"<{c.typestring()}>"
+    """``outOfBoundsErr`` (PlutusCore/Default/Universe.hs:944-951).
+
+    ``display x`` of the scrutinee: ``render (prettyConst juxtRenderContext x)``
+    (``instance Pretty (Some (ValueOf uni))``, PlutusCore/Pretty/PrettyConst.hs:194-195).
+    """
+    from .pretty.doc import render
+    from .pretty.readable import JUXT_ARG_CONTEXT, pretty_constant
+
+    shown = render(pretty_constant(c, JUXT_ARG_CONTEXT))
     return f"'case {shown}' is out of bounds for the given number of branches: {n}"
 
 
