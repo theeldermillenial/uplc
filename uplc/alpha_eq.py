@@ -21,6 +21,12 @@ de Bruijn level). Two bound variables map to each other exactly when they have
 the same level, which is the bilateral renaming of ``withTwinBindings``. The
 walk is iterative, so terms of any depth compare.
 
+A name here has no unique: this library keeps a variable's name as its text,
+so binders and variables are matched by text and two free variables are equal
+when their texts are. Haskell's parser derives the unique from the text
+(``x-3`` has the unique 3, a bare ``x`` a fresh one per distinct text), so the
+two can disagree only on names written with a ``-N`` suffix.
+
 Two representation details of this library are normalised first:
 
 * a closure that still carries a captured state is discharged (as
