@@ -170,6 +170,15 @@ above); set `PYSECP_SO` if libsecp256k1 is not on the default search path.
 pytest
 ```
 
+`benchmarks/cek_max_budget.py` times the CEK machine on scripts that spend a
+whole transaction's budget (10,000,000,000 CPU, 14,000,000 memory), with the
+iteration counts and budgets recorded from the Haskell `uplc`
+(`tests/golden/max_budget.golden.json`, checked by `tests/test_max_budget.py`).
+It is not part of the test suite:
+```
+python benchmarks/cek_max_budget.py --reps 20
+```
+
 
 ## Scope and Contributions
 This is a side product of the development of a pythonic smart contract language for the Cardano blockchain
