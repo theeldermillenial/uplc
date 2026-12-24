@@ -1,9 +1,11 @@
 """Record ``tests/golden/ledger_api_1.71.0.0.golden.json`` from the vibe-node ledger oracle.
 
-NOT RECORDED YET: the three operations below are to be added to vibe-node's
-``infra/ledger-oracle`` (cardano-node 11.2.4's library set, so
-plutus-ledger-api 1.71.0.0 exactly as the node links it). Until the golden
-exists, ``tests/test_ledger_api_golden.py`` skips.
+The three operations below are vibe-node's ``infra/ledger-oracle``
+``plutus.*`` endpoints (module m7.5.7; cardano-node 11.2.4's library set, so
+plutus-ledger-api 1.71.0.0 exactly as the node links it), first served by
+the pinned image ``sha256:a947ed9ac6f94febf87e5112101471aada818a669c4d319fedb395c2363433ee``
+(vibe-node ``vibe.tools.oracle.ledger.PINNED_IMAGES``).
+``tests/test_ledger_api_golden.py`` requires the golden.
 
 Protocol: JSON lines on the oracle's stdin/stdout, one answer per request,
 each echoing ``id``.
@@ -36,7 +38,10 @@ Usage::
 
     python tests/oracle/record_ledger_api.py write <dir>      # <dir>/requests.jsonl
     docker run --rm -i <ledger-oracle image> serve < <dir>/requests.jsonl > <dir>/answers.jsonl
-    python tests/oracle/record_ledger_api.py record <dir>
+    python tests/oracle/record_ledger_api.py record <dir> <image id>
+
+``record`` writes the image ID (``docker image inspect --format '{{.Id}}'``)
+into the golden's ``image_id``.
 """
 
 from __future__ import annotations
@@ -81,7 +86,7 @@ def write(root: Path) -> None:
                 f.write(json.dumps({"id": f"{group}/{name}", "op": op, **req}) + "\n")
 
 
-def record(root: Path) -> None:
+def record(root: Path, image_id: str) -> None:
     answers = {}
     for line in (root / "answers.jsonl").read_text().splitlines():
         a = json.loads(line)
@@ -92,7 +97,10 @@ def record(root: Path) -> None:
                 f"the oracle could not answer {a['id']}: {a['error_text']}"
             )
         answers[a.pop("id")] = a
-    golden: dict = {"oracle": "vibe-node ledger-oracle (cardano-node 11.2.4 libraries)"}
+    golden: dict = {
+        "oracle": "vibe-node ledger-oracle (cardano-node 11.2.4 libraries)",
+        "image_id": image_id,
+    }
     for _op, group, cases in _OPS:
         golden[group] = {}
         for name, case in cases.items():
@@ -105,4 +113,9 @@ def record(root: Path) -> None:
 
 if __name__ == "__main__":
     cmd, d = sys.argv[1], Path(sys.argv[2])
-    {"write": write, "record": record}[cmd](d)
+    if cmd == "write":
+        write(d)
+    elif cmd == "record":
+        record(d, sys.argv[3])
+    else:
+        raise SystemExit(f"unknown command {cmd!r}: write or record")

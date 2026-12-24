@@ -109,8 +109,9 @@ The Haskell side of these cases (`v3_free_top`, `v3_free_under_lambda`,
 `v3_free_in_constr_reached`, `v3_free_in_constr_unreached` in
 `tests/oracle/ledger_api_cases.py`) was run against plutus-ledger-api
 1.71.0.0 during the review of PR #18, with no mismatch. The frozen golden
-`tests/golden/ledger_api_1.71.0.0.golden.json` will pin them once it is
-recorded (`tests/test_ledger_api_golden.py` skips until then).
+`tests/golden/ledger_api_1.71.0.0.golden.json`, recorded from the vibe-node
+ledger oracle (cardano-node 11.2.4's libraries), pins them
+(`tests/test_ledger_api_golden.py`).
 
 ## 2. Non-strict `unflatten` accepts and rejects different scripts
 
@@ -249,8 +250,8 @@ character for character on the 82 programs of
 `cek_error_show_1.71.0.0.golden.json` (`tests/test_cek_error_show.py`). That
 golden was recorded with `uplc evaluate -i <textual .uplc>`, so its causes
 print variables as `Name`s with uniques (`f-0`). The ledger path prints them
-as `NamedDeBruijn`s (`i!<index>`), which no Haskell golden pins yet; see
-entry 12. A node must use `str()` or `.show()`, never `.pretty()`.
+as `NamedDeBruijn`s (`i!<index>`), which `ledger_api_1.71.0.0.golden.json`
+pins on three evaluate cases; see entry 12. A node must use `str()` or `.show()`, never `.pretty()`.
 
 ## 9. Builtin failure logs are not emitted in `Verbose` mode
 
@@ -348,13 +349,13 @@ scripts, so its causes print variables as `NamedDeBruijn`s, `i!<index>`
 (`_NamedDeBruijn` in `uplc/pretty/readable.py`). That form follows
 Haskell's `PrettyBy config NamedDeBruijn` (plutus-core
 PlutusCore/DeBruijn/Internal.hs:162-165, `toPrintedName txt <> "!" <> ix`,
-with the `fakeNameDeBruijn` name `i`), but no recorded Haskell golden
-contains it (`grep 'i!' tests/golden/*.json` finds nothing). It is asserted
-only by this fork's own tests (`test_ledger_api_eval.py`,
-`test_ledger_path_divergences.py`, `test_cek_error_show.py`) and by the
-hand check of four free-variable cases during the PR #18 review. The
-ledger path's variable naming is therefore not golden-pinned until
-`tests/golden/ledger_api_1.71.0.0.golden.json` is recorded.
+with the `fakeNameDeBruijn` name `i`). `tests/golden/ledger_api_1.71.0.0.golden.json`,
+recorded from the vibe-node ledger oracle, pins it on three evaluate cases
+(`v3_closure_cause`, `v3_force_lambda`, `v3_free_in_constr_reached`), and
+the fork's own tests (`test_ledger_api_eval.py`,
+`test_ledger_path_divergences.py`, `test_cek_error_show.py`) assert it too.
+Layouts of deeper `NamedDeBruijn` causes than those three are covered only
+through the `Name` goldens above.
 
 No difference is known. Inputs outside that coverage are untested, not
 known to agree.

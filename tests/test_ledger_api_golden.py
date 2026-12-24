@@ -2,7 +2,7 @@
 
 Reads ``tests/golden/ledger_api_1.71.0.0.golden.json`` (recorded by
 ``tests/oracle/record_ledger_api.py``; see there for the oracle operations).
-Until it is recorded every test that reads it skips.
+The golden is required: a missing or stale file fails, it never skips.
 
 What is compared:
 
@@ -53,13 +53,7 @@ from ledger_api_cases import (  # noqa: E402
 )
 
 GOLDEN_PATH = Path(__file__).parent / "golden" / "ledger_api_1.71.0.0.golden.json"
-GOLDEN = json.loads(GOLDEN_PATH.read_text()) if GOLDEN_PATH.exists() else None
-
-needs_golden = pytest.mark.skipif(
-    GOLDEN is None,
-    reason="ledger_api_1.71.0.0.golden.json is not recorded yet (needs the plutus.* "
-    "ledger-oracle operations, see tests/oracle/record_ledger_api.py)",
-)
+GOLDEN = json.loads(GOLDEN_PATH.read_text())
 
 # The ``Env`` of a flat ``DecodeException`` (``(Ptr, S {currPtr, usedBits})``):
 # the pointers differ run to run and uplc does not track usedBits.
@@ -120,7 +114,6 @@ def _data(hexes):
     return [data_from_cbor(bytes.fromhex(h)) for h in hexes]
 
 
-@needs_golden
 @pytest.mark.parametrize("name", sorted(DESERIALISE))
 def test_deserialise_script(name: str) -> None:
     case = DESERIALISE[name]
@@ -128,7 +121,6 @@ def test_deserialise_script(name: str) -> None:
     _check_deserialise(LL[case["ll"]], case["pv"], bytes.fromhex(case["hex"]), answer)
 
 
-@needs_golden
 def test_corpus_deserialise_script() -> None:
     """Every ``.flat`` file under tests/ × PlutusV1-V3 × protocol versions 9-11."""
     assert sorted(GOLDEN["corpus"]) == sorted(CORPUS), "corpus changed since recording"
@@ -139,7 +131,6 @@ def test_corpus_deserialise_script() -> None:
         )
 
 
-@needs_golden
 @pytest.mark.parametrize("name", sorted(CONTEXTS))
 def test_mk_evaluation_context(name: str) -> None:
     case = CONTEXTS[name]
@@ -155,7 +146,6 @@ def test_mk_evaluation_context(name: str) -> None:
     assert [str(w) for w in warnings] == answer["warnings"]
 
 
-@needs_golden
 @pytest.mark.parametrize("name", sorted(EVALUATE))
 def test_evaluate_script(name: str) -> None:
     case = EVALUATE[name]

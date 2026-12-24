@@ -1,9 +1,9 @@
-"""Cases for ``tests/golden/ledger_api_1.71.0.0.golden.json`` (not recorded yet).
+"""Cases for ``tests/golden/ledger_api_1.71.0.0.golden.json``.
 
 The golden pins :mod:`uplc.ledger_api` against plutus-ledger-api 1.71.0.0 as
 cardano-node 11.2.4 links it, through three ``plutus.*`` operations of the
 vibe-node ledger oracle (``infra/ledger-oracle``, JSON lines; the operations
-are specified in ``record_ledger_api.py`` and are not built yet):
+are specified in ``record_ledger_api.py``):
 
 * ``deserialise_script``: ``deserialiseScript ll pv bytes``, the error's
   ``show`` and ``pretty`` (the cborg cases of
