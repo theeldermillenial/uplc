@@ -55,16 +55,18 @@ TOKENS = {
     "TEXT": TEXT_REGEX.pattern,
     "COMMA": r",",
     "DOT": r"\.",
-    "NUMBER": r"[-\+]?\d+\b",
+    # Lex.decimal / Lex.signed: ASCII digits only (Python's \d also matches
+    # other Unicode digits, which plutus-core rejects).
+    "NUMBER": r"[-\+]?[0-9]+\b",
     "BOOL": r"\b(True|False)\b",
     "I": r"\bI\b",
     "B": r"\bB\b",
     "LIST": r"\bList\b",
     "MAP": r"\bMap\b",
     "CONSTR": r"\bConstr\b",
-    "HEX_BLS_G1": r"\b0[Xx][\dabcdefABCDEF]{96}\b",
-    "HEX_BLS_G2": r"\b0[Xx][\dabcdefABCDEF]{192}\b",
-    "HEX": r"#([\dabcdefABCDEF][\dabcdefABCDEF])*",
+    "HEX_BLS_G1": r"\b0[Xx][0-9abcdefABCDEF]{96}\b",
+    "HEX_BLS_G2": r"\b0[Xx][0-9abcdefABCDEF]{192}\b",
+    "HEX": r"#([0-9abcdefABCDEF][0-9abcdefABCDEF])*",
     # Haskell UPLC output uses hyphenated names like x-0, f-1, j_1-0.
     # Allow hyphens within identifiers (but not at the start).
     "NAME_NON_SPECIAL": r"[\w_~'][\w\d_~'!#-]*",

@@ -66,6 +66,9 @@ def _decode_haskell_string(s: str) -> str:
     return _HASKELL_ESCAPE_RE.sub(replace_escape, s)
 
 
+# ``Lex.decimal``: one or more ASCII digits.
+_DECIMAL_RE = re.compile(r"[0-9]+")
+
 PLUTUS_V2 = (1, 0, 0)
 PLUTUS_V3 = (1, 1, 0)
 PLUTUS_VERSIONS = {PLUTUS_V2, PLUTUS_V3}
@@ -168,16 +171,19 @@ class Parser:
             return p[0]
 
         @self.pg.production(
-            "expression : PAREN_OPEN CONSTRT constantvalue empty_expression_list PAREN_CLOSE"
+            "expression : PAREN_OPEN CONSTRT NUMBER empty_expression_list PAREN_CLOSE"
         )
         def constr_term(p):
-            assert isinstance(p[2], int), "First value in constr must be an integer"
-            if p[2] < 0:
-                raise SyntaxError(f"Negative constructor tag {p[2]} is not allowed")
-            if p[2] > 2**64 - 1:
-                raise SyntaxError(f"Constructor tag {p[2]} exceeds Word64 max (2^64-1)")
+            # constrTerm (UntypedPlutusCore/Parser.hs:76-87): the tag is a
+            # ``Lex.decimal`` (ASCII digits, no sign) of at most maxBound :: Word64.
+            text = p[2].value
+            if not _DECIMAL_RE.fullmatch(text):
+                raise SyntaxError(f"Constructor tag {text} is not a decimal number")
+            tag = int(text)
+            if tag > 2**64 - 1:
+                raise SyntaxError(f"Constructor tag {tag} exceeds Word64 max (2^64-1)")
             return Constr(
-                p[2],
+                tag,
                 p[3],
             )
 
@@ -278,7 +284,7 @@ class Parser:
 
         @self.pg.production("builtinvalue : BOOL")
         def expression(p):
-            assert p[0].value in ("True", "False"), f"Invalid boolean constant {p}"
+            # The BOOL token is ``True`` or ``False`` (uplc.lexer).
             return p[0].value == "True"
 
         # conList (PlutusCore/Parser/Builtin.hs, plutus-core 1.71.0.0):
@@ -330,7 +336,6 @@ class Parser:
 
         @self.pg.production("plutusvalue : B HEX")
         def expression(p):
-            assert p[0].value == "B", f"Invalid plutus bytestring constant {p}"
             return PlutusByteString(bytes.fromhex(p[1].value[1:]))
 
         @self.pg.production("plutusvalue : I NUMBER")
@@ -342,14 +347,16 @@ class Parser:
             return PlutusConstr(int(p[1].value), p[3])
 
         @self.pg.production("plutusvalue : LIST BRACK_OPEN plutusvaluelist")
+        def expression(p):
+            return PlutusList(p[2])
+
+        # conDataNoParens: the entries of a ``Map`` are pairs, so a
+        # plutusvaluelist only makes the empty map ``Map []``.
         @self.pg.production("plutusvalue : MAP BRACK_OPEN plutusvaluelist")
         def expression(p):
-            if p[0].value == "List":
-                return PlutusList(p[2])
-            elif p[0].value == "Map":
-                assert p[2] == [], f"Invalid plutus map constant"
-                return PlutusMap(())
-            raise ValueError(f"Invalid plutus constant {p[0]}")
+            if p[2]:
+                raise SyntaxError("Expected (key, value) pairs in a Map constant")
+            return PlutusMap(())
 
         # The Data lists of conDataNoParens are conList too (sepBy ",").
         @self.pg.production("plutusvaluelist : BRACK_CLOSE ")
@@ -386,7 +393,6 @@ class Parser:
 
         @self.pg.production("plutusvalue : MAP BRACK_OPEN plutusvaluepairlist")
         def expression(p):
-            assert p[0].value == "Map", f"Invalid plutus map {p[0]} constant"
             return PlutusMap(tuple(p[2]))
 
     def get_parser(self):
@@ -486,14 +492,14 @@ def wrap_builtin_type(typ: ast.Constant, val):
             return val
         raise SyntaxError(f"Invalid plutus data constant {val}")
     if isinstance(typ, ast.BuiltinArray):
-        assert isinstance(val, list), f"Expected list but found {type(val)}"
+        _expect(isinstance(val, list), "list", val)
         return ast.BuiltinArray(
             [wrap_builtin_type(typ.sample_value, v) for v in val], typ.sample_value
         )
     if isinstance(typ, ast.BuiltinValue):
         return _wrap_value(val)
     if isinstance(typ, ast.BuiltinList):
-        assert isinstance(val, list), f"Expected list but found {type(val)}"
+        _expect(isinstance(val, list), "list", val)
         return ast.BuiltinList(
             [wrap_builtin_type(typ.sample_value, v) for v in val], typ.sample_value
         )
@@ -507,28 +513,36 @@ def wrap_builtin_type(typ: ast.Constant, val):
         )
     if isinstance(typ, ast.BuiltinUnit):
         # Haskell only accepts () for unit — no other values
-        assert val is None, f"Expected () but found {type(val)}"
+        _expect(val is None, "()", val)
         return ast.BuiltinUnit()
     if isinstance(typ, ast.BuiltinByteString):
-        assert isinstance(val, bytes), f"Expected bytes but found {type(val)}"
+        _expect(isinstance(val, bytes), "bytes", val)
     if isinstance(typ, ast.BuiltinBLS12381G1Element):
-        assert isinstance(
-            val, ast.BlstP1Element
-        ), f"Expected BLS12-381 G1 element (compressed form 0x...) but found {type(val)}"
+        _expect(
+            isinstance(val, ast.BlstP1Element),
+            "BLS12-381 G1 element (compressed form 0x...)",
+            val,
+        )
     if isinstance(typ, ast.BuiltinBLS12381G2Element):
-        assert isinstance(
-            val, ast.BlstP2Element
-        ), f"Expected BLS12-381 G2 element (compressed form 0x...) but found {type(val)}"
+        _expect(
+            isinstance(val, ast.BlstP2Element),
+            "BLS12-381 G2 element (compressed form 0x...)",
+            val,
+        )
     if isinstance(typ, ast.BuiltinString):
-        assert isinstance(val, str), f"Expected str but found {type(val)}"
+        _expect(isinstance(val, str), "str", val)
     if isinstance(typ, ast.BuiltinInteger):
         # bool is a subclass of int in Python: (con integer True) is a type error.
-        assert isinstance(val, int) and not isinstance(
-            val, bool
-        ), f"Expected int but found {type(val)}"
+        _expect(isinstance(val, int) and not isinstance(val, bool), "int", val)
     if isinstance(typ, ast.BuiltinBool):
-        assert isinstance(val, bool), f"Expected bool but found {type(val)}"
+        _expect(isinstance(val, bool), "bool", val)
     return typ.__class__(val)
+
+
+def _expect(ok: bool, expected: str, val) -> None:
+    """A constant value that does not fit its type is a parse error (``constantOf``)."""
+    if not ok:
+        raise SyntaxError(f"Expected {expected} but found {type(val)}")
 
 
 def _wrap_value(val) -> ast.BuiltinValue:
