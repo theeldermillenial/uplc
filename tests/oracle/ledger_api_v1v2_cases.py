@@ -14,7 +14,9 @@ Two groups:
   ``FromData`` leniency ``uplc.ledger_api.is_data`` claims (extra trailing
   constructor fields dropped, a field-less constructor accepting any fields)
   and the rejections (too few fields, a wrong index, a ``List`` where a
-  ``Map`` is expected).
+  ``Map`` is expected). It also sends V1 and V2 contexts with every
+  ``ScriptPurpose`` constructor the goldens never reach (``Minting``,
+  ``Rewarding``, ``Certifying``, and ``StakingPtr`` inside them).
 """
 
 from __future__ import annotations
@@ -142,7 +144,56 @@ def from_data_values() -> Dict[str, PlutusData]:
     for version in ("PV1", "PV2"):
         inst = next(i for i in golden if i.version == version)
         values[f"babbage/{inst.index}/{version}-info"] = inst.tx_info.to_data()
+    # The goldens' purposes are all Spending and hold no StakingPtr, so the
+    # other ScriptPurpose constructors (V1/Contexts.hs:306-313) are sent here,
+    # in a V1 context and in a V2 context built on the first V2 golden TxInfo.
+    v2_info = next(i for i in golden if i.version == "PV2").tx_info.to_data()
+    v2ctx = PlutusConstr(0, [v2_info, ctx.fields[1]])
+    values["v2ctx"] = v2ctx
+    for name, purpose in purpose_values().items():
+        values[f"v1ctx/purpose-{name}"] = _with_fields(ctx, [info, purpose])
+        values[f"v2ctx/purpose-{name}"] = _with_fields(v2ctx, [v2_info, purpose])
     return values
+
+
+def purpose_values() -> Dict[str, PlutusData]:
+    """``ScriptPurpose`` ``Data`` for the constructors the goldens never reach.
+
+    Shapes from the splices: ``ScriptPurpose`` (V1/Contexts.hs:306-313),
+    ``StakingCredential`` and ``Credential`` (V1/Credential.hs:75-76) and
+    ``DCert`` (V1/DCert.hs:83-92).
+    """
+    h28 = PlutusByteString(bytes(range(28)))
+    return {
+        # Minting CurrencySymbol
+        "minting": PlutusConstr(0, [h28]),
+        # Rewarding (StakingHash (ScriptCredential h))
+        "rewarding-hash": PlutusConstr(2, [PlutusConstr(0, [PlutusConstr(1, [h28])])]),
+        # Rewarding (StakingPtr 1 2 3)
+        "rewarding-ptr": PlutusConstr(
+            2,
+            [PlutusConstr(1, [PlutusInteger(1), PlutusInteger(2), PlutusInteger(3)])],
+        ),
+        # Certifying (DCertPoolRetire pkh 5)
+        "certifying-retire": PlutusConstr(
+            3, [PlutusConstr(4, [h28, PlutusInteger(5)])]
+        ),
+        # Certifying (DCertDelegDelegate (StakingPtr 7 0 1) pkh)
+        "certifying-delegate-ptr": PlutusConstr(
+            3,
+            [
+                PlutusConstr(
+                    2,
+                    [
+                        PlutusConstr(
+                            1, [PlutusInteger(7), PlutusInteger(0), PlutusInteger(1)]
+                        ),
+                        h28,
+                    ],
+                )
+            ],
+        ),
+    }
 
 
 def from_data_cases() -> Dict[str, dict]:

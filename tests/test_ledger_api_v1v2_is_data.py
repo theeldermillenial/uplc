@@ -45,7 +45,11 @@ PLUTUS = HERE / "plutus_sources/1.71.0.0"
 API = PLUTUS / "plutus-ledger-api/src/PlutusLedgerApi"
 sys.path.insert(0, str(HERE / "oracle"))
 sys.path.insert(0, str(HERE))
-from ledger_api_v1v2_cases import from_data_cases, from_data_values  # noqa: E402
+from ledger_api_v1v2_cases import (  # noqa: E402
+    from_data_cases,
+    from_data_values,
+    purpose_values,
+)
 
 #: Python module -> the Haskell module whose splices it ports.
 MODULES = {
@@ -200,6 +204,37 @@ def test_value_keeps_order_and_duplicates():
     v = v1.Value.from_data(d)
     assert v is not None and len(v.get_value) == 3
     assert v.to_data() == d
+
+
+#: ``purpose_values()`` name -> the value ``from_data`` must build.
+_H28 = bytes(range(28))
+PURPOSES = {
+    "minting": v1.Minting(v1.CurrencySymbol(_H28)),
+    "rewarding-hash": v1.Rewarding(
+        v1.StakingHash(v1.ScriptCredential(v1.ScriptHash(_H28)))
+    ),
+    "rewarding-ptr": v1.Rewarding(v1.StakingPtr(1, 2, 3)),
+    "certifying-retire": v1.Certifying(v1.DCertPoolRetire(v1.PubKeyHash(_H28), 5)),
+    "certifying-delegate-ptr": v1.Certifying(
+        v1.DCertDelegDelegate(v1.StakingPtr(7, 0, 1), v1.PubKeyHash(_H28))
+    ),
+}
+
+
+def test_purposes_the_goldens_never_reach():
+    """``Minting``, ``Rewarding``, ``Certifying`` and ``StakingPtr``, in V1 and V2 contexts."""
+    values = from_data_values()
+    assert set(purpose_values()) == set(PURPOSES)
+    for name, expected in PURPOSES.items():
+        for T, key in ((v1.ScriptContext, "v1ctx"), (v2.ScriptContext, "v2ctx")):
+            d = values[f"{key}/purpose-{name}"]
+            ctx = T.from_data(d)
+            assert ctx is not None, (key, name)
+            assert ctx.script_context_purpose == expected
+            assert ctx.to_data() == d
+            assert encode_data(ctx.to_data()) == encode_data(d)
+        assert v1.ScriptPurpose.from_data(purpose_values()[name]) == expected
+        assert expected.to_data() == purpose_values()[name]
 
 
 def _mutations(d: PlutusData):
