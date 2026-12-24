@@ -472,7 +472,7 @@ def plc_versions_available_in(
     """The Plutus Core versions a script of ledger language ``ll`` may use at ``pv``.
 
     Haskell: ``plcVersionsAvailableIn = collectUpTo . plcVersionsIntroducedIn``
-    (Versions.hs:389-390). Used by ``mkTermToEvaluate`` (:func:`uplc.tools.unflatten`).
+    (Versions.hs:389-390). Used by ``mkTermToEvaluate`` (:func:`uplc.ledger_api.eval.mk_term_to_evaluate`).
     """
     return _collect_up_to(plc_versions_introduced_in(ll), pv)
 

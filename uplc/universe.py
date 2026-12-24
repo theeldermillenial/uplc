@@ -44,6 +44,7 @@ __all__ = [
     "constant_uni",
     "decode_kinded_uni",
     "default_uni_size",
+    "display_uni",
     "encode_uni",
     "kind_arity",
     "pretty_uni",
@@ -275,6 +276,37 @@ def pretty_uni(uni: Uni) -> str:
         args.reverse()
         return "(" + " ".join([_ATOM_NAMES[head], *(pretty_uni(a) for a in args)]) + ")"
     return _ATOM_NAMES[uni]
+
+
+def display_uni(uni: Uni) -> str:
+    """``displayBy botRenderContext (SomeTypeIn uni)``: ``list (pair integer data)``.
+
+    ``instance PrettyBy RenderContext (DefaultUni a)`` (Default/Universe.hs:337-352):
+    an application is ``uniF `juxtPrettyM` uniA``, juxtaposition in the
+    left-associative ``juxtFixity``, so the function side needs no parentheses
+    and an applied argument does. The typing error texts of builtins quote
+    this (``typeMismatchError``, Builtin/KnownType.hs:284-295). Iterative.
+    """
+    out: list[str] = []
+    # Frames: (uni, is the argument of an application).
+    stack: list = [(uni, False)]
+    while stack:
+        u = stack.pop()
+        if isinstance(u, str):
+            out.append(u)
+            continue
+        u, is_arg = u
+        if isinstance(u, UniApply):
+            if is_arg:
+                stack.append(")")
+            stack.append((u.arg, True))
+            stack.append(" ")
+            stack.append((u.fun, False))
+            if is_arg:
+                stack.append("(")
+        else:
+            out.append(_ATOM_NAMES[u])
+    return "".join(out)
 
 
 # --- the bridge to uplc's constant classes -------------------------------------------

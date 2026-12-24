@@ -86,7 +86,12 @@ class CekEvaluationException(RuntimeError):
             else:
                 from .machine import discharge_value
 
-                self._cause = discharge_value(raw)
+                if type(raw) is ForcedCause:
+                    from .ast import Force
+
+                    self._cause = Force(discharge_value(raw.value))
+                else:
+                    self._cause = discharge_value(raw)
         return self._cause
 
     def __reduce__(self):
@@ -103,6 +108,19 @@ def _rebuild(cls, args, state):
     err._cause_raw = None
     err._cause = None
     return err
+
+
+class ForcedCause:
+    """The cause ``Force () (dischargeCekValue value)``, discharged only when it is read.
+
+    Forcing a builtin that expects a term argument fails with the forced term
+    as the cause: ``let term' = Force () term`` (Cek/Internal.hs:962-975).
+    """
+
+    __slots__ = ("value",)
+
+    def __init__(self, value: Any):
+        self.value = value
 
 
 class StructuralError(CekEvaluationException):

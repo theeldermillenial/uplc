@@ -191,7 +191,11 @@ class _Reader:
                 return v
         tw = self.bits(8)
         if tw > 1:
-            raise FlatDecodeError(f"Unexpected extra byte in unsigned integer: {v}")
+            # ``wordErr v``: ``"Unexpected extra byte in unsigned integer" ++ show
+            # v`` (no separator), with ``v = n .|. w `shift` 63`` in ``Word64``,
+            # so only the low bit of ``w = tw .&. 127`` survives the shift.
+            shown = v | ((tw & 1) << 63)
+            raise FlatDecodeError(f"Unexpected extra byte in unsigned integer{shown}")
         return v | (tw << 63)
 
     def natural(self) -> int:
