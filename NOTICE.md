@@ -43,6 +43,30 @@ repository come from other projects, under the terms listed here.
   evaluate` error, result and budget for the conformance corpus's failing
   cases and for the deep programs of `tests/oracle/deep_term_cases.py`.
 
+* `tests/plutus_sources/1.71.0.0/plutus-ledger-api/test/Spec/v1-context-data`
+  and `ContextDecoding.hs`, the `PlutusLedgerApi.V1` modules `Address.hs`,
+  `Contexts.hs`, `Credential.hs`, `Crypto.hs`, `DCert.hs`, `Interval.hs`,
+  `Scripts.hs`, `Time.hs`, `Tx.hs` and `Value.hs`, the `PlutusLedgerApi.V2`
+  modules `Contexts.hs` and `Tx.hs`, and
+  `plutus-tx/src/PlutusTx/IsData/Instances.hs` are unmodified copies from the
+  same tag, under the same licence (the `LICENSE.md` and `NOTICE.md` above).
+  The tests of `uplc/ledger_api/v1` and `v2` read their expectations from them.
+* The requests of `tests/oracle/ledger_api_v1v2_cases.py` are built from
+  `v1-context-data` and from the cardano-ledger goldens below.
+
+## cardano-ledger translation goldens (Apache-2.0)
+
+* `tests/cardano_ledger_sources/8af7a3a/` holds unmodified copies of
+  `eras/babbage/impl/golden/translations.cbor`,
+  `eras/conway/impl/golden/translations.cbor` and
+  `eras/alonzo/impl/testlib/Test/Cardano/Ledger/Alonzo/Translation/TranslationInstance.hs`
+  from [IntersectMBO/cardano-ledger](https://github.com/IntersectMBO/cardano-ledger)
+  at commit `8af7a3a915a28ddfb091948dadc90b5609376a07` (the version
+  cardano-node 11.2.4 pins), with the upstream `LICENSE` and `NOTICE`.
+  Copyright 2018-2023 Input Output Global Inc (IOG), licensed under the
+  Apache License, Version 2.0. `tests/test_ledger_api_v1v2_translations.py`
+  pins the SHA-256 of both goldens.
+
 ## Plutus cost models (Apache-2.0)
 
 * `uplc/cost_model_files/plutus-1.71.0.0/builtinCostModel{A,B,C,D,E}.json`
@@ -74,3 +98,7 @@ for inclusion in uplc:
 | `tests/test_data_codec.py`, `tests/haskell_data.py`, `tests/data_oracle_cases.py` | #182, `packages/vibe-cardano/tests/plutus/core/test_data_*.py`, `src/vibe/cardano/testing/{haskell_data,plutus_data_oracle}.py@d537438` |
 | `tests/test_flat_hooks.py`, `tests/test_flat_mutations.py` | #183, `packages/vibe-cardano/tests/plutus/core/test_flat_*.py@0bd9fdc` |
 | `tests/test_ledger_api_versions.py`, `tests/test_ledger_api_param_name.py` | #181, `packages/vibe-cardano/tests/plutus/ledger_api/test_{versions,param_name}.py@8ba5575` |
+
+`uplc/ledger_api/is_data.py`, `uplc/ledger_api/assoc_map.py`,
+`uplc/ledger_api/v1/`, `uplc/ledger_api/v2/` and their tests were written for
+uplc (MIT) and are not ported from vibe-node.
