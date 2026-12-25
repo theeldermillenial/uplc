@@ -1,10 +1,16 @@
 """Record ``tests/golden/ledger_api_v1v2_1.71.0.0.golden.json`` from the vibe-node ledger oracle.
 
-NOT RECORDED YET: the two operations below are to be added to vibe-node's
-``infra/ledger-oracle`` (cardano-node 11.2.4's library set: plutus-ledger-api
-1.71.0.0, cardano-ledger at the node's pins, serialise). Until the golden
-exists, the tests that read it in ``tests/test_ledger_api_v1v2_*.py`` skip
-with this file named in the reason.
+The two operations below are vibe-node's ``infra/ledger-oracle`` ``plutus.*``
+operations (cardano-node 11.2.4's library set: plutus-ledger-api 1.71.0.0,
+cardano-ledger at the node's pins, serialise). The golden was recorded with
+the pinned image ``sha256:04ad95cf9927c106081debb205aef13eafb5d07d161f9b4778f1af704d723f85``
+(vibe-node's wave-E3 pin); the image ID is stored in the golden.
+
+Each golden entry keeps the oracle's answer and the SHA-256 of its request
+(``json.dumps(case, sort_keys=True)``), not the request itself: the requests
+are rebuilt from the cases, which come from the SHA-256-pinned cardano-ledger
+goldens, and ``tests/test_ledger_api_v1v2_golden.py`` checks that every
+recorded hash still matches its case.
 
 Protocol: JSON lines on the oracle's stdin/stdout, one answer per request,
 each echoing ``id``.
@@ -39,11 +45,12 @@ Usage::
 
     python tests/oracle/record_ledger_api_v1v2.py write <dir>      # <dir>/requests.jsonl
     docker run --rm -i <ledger-oracle image> serve < <dir>/requests.jsonl > <dir>/answers.jsonl
-    python tests/oracle/record_ledger_api_v1v2.py record <dir>
+    python tests/oracle/record_ledger_api_v1v2.py record <dir> [<image id>]
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -70,7 +77,12 @@ def write(root: Path) -> None:
                 f.write(json.dumps({"id": f"{group}/{name}", "op": op, **req}) + "\n")
 
 
-def record(root: Path) -> None:
+def request_sha256(case: dict) -> str:
+    """The SHA-256 of a case's request, as the golden stores it."""
+    return hashlib.sha256(json.dumps(case, sort_keys=True).encode()).hexdigest()
+
+
+def record(root: Path, image: str | None = None) -> None:
     answers = {}
     for line in (root / "answers.jsonl").read_text().splitlines():
         a = json.loads(line)
@@ -80,11 +92,13 @@ def record(root: Path) -> None:
             )
         answers[a.pop("id")] = a
     golden: dict = {"oracle": "vibe-node ledger-oracle (cardano-node 11.2.4 libraries)"}
+    if image is not None:
+        golden["oracle_image"] = image
     for _op, group, cases in _OPS:
         golden[group] = {}
         for name, case in cases().items():
             golden[group][name] = {
-                "request": case,
+                "request_sha256": request_sha256(case),
                 "answer": answers[f"{group}/{name}"],
             }
     GOLDEN.write_text(json.dumps(golden, indent=1, sort_keys=True) + "\n")
@@ -92,4 +106,7 @@ def record(root: Path) -> None:
 
 if __name__ == "__main__":
     cmd, d = sys.argv[1], Path(sys.argv[2])
-    {"write": write, "record": record}[cmd](d)
+    if cmd == "write":
+        write(d)
+    else:
+        record(d, *sys.argv[3:4])

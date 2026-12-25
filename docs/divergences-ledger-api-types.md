@@ -92,13 +92,16 @@ get Python names: `LowerBound`/`UpperBound` have `extended` and `closure`,
   goldens (87 + 87) decodes strictly. Constructor indices are re-read from the
   plutus sources. `toData` of plutus's `v1-context-data` re-encodes to the
   file's bytes.
-* **`toData` answers from Haskell for the golden `TxInfo`s, and `fromBuiltinData`
-  answers for the mutation cases, are pending.** They need the
-  `plutus.tx_info_to_data` and `plutus.ledger_api_from_data` ledger-oracle
-  operations (`tests/oracle/record_ledger_api_v1v2.py`). Until they are
-  recorded, those tests skip with a reason.
+* **Haskell's answers are recorded.** vibe-node's ledger oracle
+  (`plutus.tx_info_to_data`, `plutus.ledger_api_from_data`; cardano-node
+  11.2.4's libraries, image ID in the golden) gives the `toData` bytes of the
+  174 golden V1/V2 `TxInfo`s and the `fromBuiltinData` verdicts and re-encodings
+  of 104 V1/V2 cases; ours are equal on all of them
+  (`tests/oracle/record_ledger_api_v1v2.py`,
+  `tests/golden/ledger_api_v1v2_1.71.0.0.golden.json`). The golden keeps each
+  request's SHA-256, checked against the current cases.
 * The goldens contain no `Minting`, `Rewarding` or `Certifying` purpose and no
   `StakingPtr`. Those constructors are covered by the unit tests and by the
-  pending oracle cases only.
+  oracle cases only.
 * The V3 half of `ContextDecoding.hs` (V1 data does not parse as a V3
   context) waits for `uplc.ledger_api.v3` (M7.5.9b).

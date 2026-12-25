@@ -208,8 +208,10 @@ script_arg = encode_data(ctx.to_data())
 The evidence: plutus's own `ContextDecoding` test data, every V1/V2 `TxInfo`
 in cardano-ledger's Babbage and Conway `translations.cbor` goldens, and the
 splices re-read from the plutus sources (`tests/test_ledger_api_v1v2_*.py`).
-Byte-for-byte `toData` answers from the Haskell ledger oracle are pending
-(`tests/oracle/record_ledger_api_v1v2.py`). Known differences are in
+Haskell's own answers are recorded from vibe-node's ledger oracle
+(`tests/oracle/record_ledger_api_v1v2.py`, cardano-node 11.2.4's
+plutus-ledger-api 1.71.0.0): `toData` bytes for the 174 golden `TxInfo`s and
+`fromBuiltinData` verdicts for 104 V1/V2 cases, all equal to ours. Known differences are in
 `docs/divergences-ledger-api-types.md`.
 
 ## Running tests
