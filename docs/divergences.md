@@ -198,6 +198,18 @@ program, and the rewritten program can have a different budget.
 **Reachable from the ledger path: no.** No ledger-path module imports
 `uplc.optimizer` or `uplc.tools.compile`.
 
+The property tests in `tests/test_roundtrips.py` check that a rewrite does
+not change what a program does. Both programs are evaluated. A function
+result is applied to `(con unit ())` and a delay is forced, and the fields of
+two `constr` results with the same tag are checked the same way. The values
+left are compared up to alpha-equivalence, with `uplc.alpha_eq.eq_term`, a
+port of `eqTermM` (UntypedPlutusCore/Core/Instance/Eq.hs), the `==` that
+`PlutusConformance.Common.compareAlphaEq` uses on evaluation results. Results
+need not be alpha-equivalent as terms. The constant folder can simplify a body
+under a lambda, so `(constr 0 (lam _ (case (con unit ()) (con unit ()))))`
+becomes `(constr 0 (lam _ (con unit ())))`, and the two results behave the
+same.
+
 ## 6. The command line uses the tooling
 
 **Haskell reference:** the `uplc` executable of plutus-executables 1.71.0.0.

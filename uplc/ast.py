@@ -858,35 +858,42 @@ def data_from_cbor(cbor: bytes) -> PlutusData:
     return _data_codec.decode_data(cbor)
 
 
+def _is_json_int(x) -> bool:
+    # bool is a subclass of int in Python; JSON true is not an integer.
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
+def _expect_json(ok: bool, expected: str) -> None:
+    if not ok:
+        raise ValueError(f"Expected {expected}")
+
+
 def data_from_json_dict(d: dict) -> PlutusData:
     if not isinstance(d, dict):
         raise ValueError("Expected a dictionary")
     if "constructor" in d:
-        assert isinstance(
-            d["constructor"], int
-        ), "Expected integer in 'constructor' field"
-        assert isinstance(d["fields"], list), "Expected a list in 'fields' field"
+        _expect_json(_is_json_int(d["constructor"]), "integer in 'constructor' field")
+        _expect_json(isinstance(d["fields"], list), "a list in 'fields' field")
         fields = frozenlist([data_from_json_dict(f) for f in d["fields"]])
         return PlutusConstr(d["constructor"], fields)
     if "int" in d:
-        assert (
-            isinstance(d["int"], int) and round(d["int"]) == d["int"]
-        ), "Expected integer in 'int' field"
+        _expect_json(_is_json_int(d["int"]), "integer in 'int' field")
         return PlutusInteger(d["int"])
     if "bytes" in d:
-        assert isinstance(d["bytes"], str), "Expected bytes in 'bytes' field"
+        _expect_json(isinstance(d["bytes"], str), "bytes in 'bytes' field")
         try:
             return PlutusByteString(bytes.fromhex(d["bytes"]))
         except ValueError as e:
             raise ValueError("Invalid hex string in 'bytes' field") from e
     if "list" in d:
-        assert isinstance(d["list"], list), "Expected a list in 'list' field"
+        _expect_json(isinstance(d["list"], list), "a list in 'list' field")
         entries = frozenlist(list(map(data_from_json_dict, d["list"])))
         return PlutusList(entries)
     if "map" in d:
-        assert isinstance(
-            d["map"], list
-        ), "Expected a list in 'map' field (entries are dicts with field 'k' and 'v')"
+        _expect_json(
+            isinstance(d["map"], list),
+            "a list in 'map' field (entries are dicts with field 'k' and 'v')",
+        )
         return PlutusMap(
             tuple(
                 (data_from_json_dict(m["k"]), data_from_json_dict(m["v"]))
