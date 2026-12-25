@@ -47,12 +47,20 @@ repository come from other projects, under the terms listed here.
   and `ContextDecoding.hs`, the `PlutusLedgerApi.V1` modules `Address.hs`,
   `Contexts.hs`, `Credential.hs`, `Crypto.hs`, `DCert.hs`, `Interval.hs`,
   `Scripts.hs`, `Time.hs`, `Tx.hs` and `Value.hs`, the `PlutusLedgerApi.V2`
-  modules `Contexts.hs` and `Tx.hs`, and
-  `plutus-tx/src/PlutusTx/IsData/Instances.hs` are unmodified copies from the
-  same tag, under the same licence (the `LICENSE.md` and `NOTICE.md` above).
-  The tests of `uplc/ledger_api/v1` and `v2` read their expectations from them.
-* The requests of `tests/oracle/ledger_api_v1v2_cases.py` are built from
-  `v1-context-data` and from the cardano-ledger goldens below.
+  modules `Contexts.hs` and `Tx.hs`, the `PlutusLedgerApi.V3` modules
+  `Contexts.hs`, `MintValue.hs` and `Tx.hs`, and the plutus-tx modules
+  `plutus-tx/src/PlutusTx/IsData/Class.hs`, `IsData/Instances.hs`,
+  `IsData/TH.hs`, `Blueprint/TH.hs` and `Ratio.hs` are unmodified copies from
+  the same tag, under the same licence (the `LICENSE.md` and `NOTICE.md`
+  above). The tests of `uplc/ledger_api/v1`, `v2` and `v3` read their
+  expectations from them.
+* The requests of `tests/oracle/ledger_api_v1v2_cases.py` and
+  `tests/oracle/ledger_api_v3_cases.py` are built from `v1-context-data` and
+  from the cardano-ledger goldens below.
+* `tests/golden/ledger_api_v1v2_1.71.0.0.golden.json` and
+  `tests/golden/ledger_api_v3_1.71.0.0.golden.json` record the answers of
+  vibe-node's ledger oracle (cardano-node 11.2.4's plutus-ledger-api
+  1.71.0.0 and cardano-ledger libraries) on those requests.
 
 ## cardano-ledger translation goldens (Apache-2.0)
 
@@ -100,5 +108,6 @@ for inclusion in uplc:
 | `tests/test_ledger_api_versions.py`, `tests/test_ledger_api_param_name.py` | #181, `packages/vibe-cardano/tests/plutus/ledger_api/test_{versions,param_name}.py@8ba5575` |
 
 `uplc/ledger_api/is_data.py`, `uplc/ledger_api/assoc_map.py`,
-`uplc/ledger_api/v1/`, `uplc/ledger_api/v2/` and their tests were written for
-uplc (MIT) and are not ported from vibe-node.
+`uplc/ledger_api/ratio.py`, `uplc/ledger_api/v1/`, `uplc/ledger_api/v2/`,
+`uplc/ledger_api/v3/` and their tests were written for uplc (MIT) and are not
+ported from vibe-node.

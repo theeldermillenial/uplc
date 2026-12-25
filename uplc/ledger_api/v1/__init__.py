@@ -69,7 +69,7 @@ from .interval import (
 from .scripts import Datum, DatumHash, Redeemer, RedeemerHash, ScriptHash
 from .time import POSIXTime, POSIXTimeRange, posix_time_range_from_data
 from .tx import TxId, TxOut, TxOutRef
-from .value import CurrencySymbol, TokenName, Value
+from .value import CurrencySymbol, Lovelace, TokenName, Value
 
 __all__ = [
     "Address",
@@ -90,6 +90,7 @@ __all__ = [
     "Extended",
     "Finite",
     "Interval",
+    "Lovelace",
     "LowerBound",
     "Map",
     "Minting",

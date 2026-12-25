@@ -26,7 +26,7 @@ from ..is_data import (
     integer_to_data,
 )
 
-__all__ = ["CurrencySymbol", "TokenName", "Value"]
+__all__ = ["CurrencySymbol", "Lovelace", "TokenName", "Value"]
 
 
 @dataclass(frozen=True)
@@ -87,3 +87,22 @@ class Value(IsData):
     @classmethod
     def _from_data(cls, d: PlutusData) -> "Value":
         return cls(Map._from_data(d, CurrencySymbol._from_data, _inner_from_data))
+
+
+@dataclass(frozen=True)
+class Lovelace(IsData):
+    """``newtype Lovelace = Lovelace {getLovelace :: Integer}`` (Value.hs:621).
+
+    ``ToData``/``FromData`` derived through the newtype: ``I``. The V3
+    ``TxInfo`` fee, withdrawals, deposits and treasury fields are ``Lovelace``
+    (V3/Contexts.hs:436); V1 and V2 do not use it.
+    """
+
+    get_lovelace: int
+
+    def to_data(self) -> PlutusData:
+        return integer_to_data(self.get_lovelace)
+
+    @classmethod
+    def _from_data(cls, d: PlutusData) -> "Lovelace":
+        return cls(integer_from_data(d))

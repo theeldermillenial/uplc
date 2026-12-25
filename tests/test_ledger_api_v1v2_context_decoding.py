@@ -6,8 +6,6 @@
 ``fromBuiltinData`` parses it as a V1 context and gives ``Nothing``, without
 throwing, for V2 and V3. This port adds the reverse direction: ``toData`` of
 the parsed V1 context re-encodes to the file's bytes exactly.
-
-The V3 assertion waits for ``uplc.ledger_api.v3`` (M7.5.9b).
 """
 
 from __future__ import annotations
@@ -15,10 +13,8 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-import pytest
-
 from uplc.data_codec import decode_data, encode_data
-from uplc.ledger_api import v1, v2
+from uplc.ledger_api import v1, v2, v3
 
 SPEC = (
     Path(__file__).resolve().parent
@@ -60,11 +56,9 @@ def test_does_not_parse_as_v2_context():
     assert v2.ScriptContext.from_data(_data()) is None
 
 
-@pytest.mark.skip(
-    reason="uplc.ledger_api.v3 is M7.5.9b; ContextDecoding.hs's V3 assertion waits for it"
-)
 def test_does_not_parse_as_v3_context():
-    raise AssertionError("unreachable")
+    # "these should return Nothing and not throw"
+    assert v3.ScriptContext.from_data(_data()) is None
 
 
 def test_to_data_reencodes_byte_identical():

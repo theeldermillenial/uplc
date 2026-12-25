@@ -5,8 +5,8 @@ Two groups:
 * ``TX_INFO``: every ``tiResult`` of cardano-ledger's Babbage and Conway
   ``translations.cbor`` goldens (``tests/translation_instance.py``), sent as
   its ``Serialise VersionedTxInfo`` bytes; the oracle answers ``serialiseData
-  (toBuiltinData txInfo)``. PV3/PV4 results are sent too: their answers are
-  M7.5.9b's evidence.
+  (toBuiltinData txInfo)``. PV3 results are sent too: their answers are the
+  V3 ``ToData`` evidence (``tests/test_ledger_api_v3_translations.py``).
 * ``FROM_DATA``: ``Data`` values (the plutus ``v1-context-data`` and
   deterministic mutations of it) and the ledger-API type to parse them as;
   the oracle answers whether ``fromBuiltinData`` gives ``Just`` and, if so,
@@ -44,8 +44,8 @@ V1_CONTEXT_DATA = (
     HERE.parent / "plutus_sources/1.71.0.0/plutus-ledger-api/test/Spec/v1-context-data"
 )
 
-#: The types the ``plutus.ledger_api_from_data`` op knows. V3 answers are
-#: recorded for M7.5.9b; uplc has no V3 types yet.
+#: The types the ``plutus.ledger_api_from_data`` op knows. The V3 cases are in
+#: ``ledger_api_v3_cases.py``; the V3 verdicts here are on V1/V2 data.
 FROM_DATA_TYPES = (
     "V1.ScriptContext",
     "V2.ScriptContext",

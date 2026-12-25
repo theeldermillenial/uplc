@@ -179,40 +179,52 @@ named program. The ledger's `checkScope` is narrower (it does not look into
 `constr` fields or `case` branches); `uplc.ledger_api.eval` follows it. The result term is discharged when
 `result` is first read; `value` holds the machine value.
 
-### Script-context types (plutus-ledger-api V1 and V2)
+### Script-context types (plutus-ledger-api V1, V2 and V3)
 
-`uplc.ledger_api.v1` and `uplc.ledger_api.v2` port the types of
-`PlutusLedgerApi.V1` and `PlutusLedgerApi.V2` (plutus-ledger-api 1.71.0.0):
-`TxInfo`, `ScriptContext`, `ScriptPurpose`, `TxInInfo`, `TxOut`, `TxOutRef`,
-`TxId`, `Address`, `Credential`, `StakingCredential`, `Value`,
-`CurrencySymbol`, `TokenName`, `Interval`, `POSIXTime`, `DCert`,
-`OutputDatum`, the hash newtypes, `Datum` and `Redeemer`, with
-`PlutusTx.AssocMap.Map` as `uplc.ledger_api.assoc_map.Map`. Each has
-`to_data()` (`toBuiltinData`) returning uplc's `PlutusData`, and
-`from_data(d)` (`fromBuiltinData`) returning the value or `None` for
-`Nothing`. The constructor indices are the ones in the Haskell
-`makeIsData*Indexed` splices, and `from_data` is as lenient as the
-TH-derived Haskell instance (a constructor with extra trailing fields still
-parses). The ledger's translation into these types (cardano-ledger's
+`uplc.ledger_api.v1`, `uplc.ledger_api.v2` and `uplc.ledger_api.v3` port the
+types of `PlutusLedgerApi.V1`, `PlutusLedgerApi.V2` and `PlutusLedgerApi.V3`
+(plutus-ledger-api 1.71.0.0): `TxInfo`, `ScriptContext`, `ScriptPurpose`,
+`TxInInfo`, `TxOut`, `TxOutRef`, `TxId`, `Address`, `Credential`,
+`StakingCredential`, `Value`, `Lovelace`, `CurrencySymbol`, `TokenName`,
+`Interval`, `POSIXTime`, `DCert`, `OutputDatum`, the hash newtypes, `Datum`
+and `Redeemer`, and for V3 also `ScriptInfo`, `MintValue`, `TxCert` and the
+CIP-1694 types (`Voter`, `Vote`, `DRep`, `Delegatee`, `GovernanceActionId`,
+`GovernanceAction`, `ProposalProcedure`, `Committee`, `Constitution`,
+`ProtocolVersion`, `ChangedParameters`), with `PlutusTx.AssocMap.Map` as
+`uplc.ledger_api.assoc_map.Map` and `PlutusTx.Ratio.Rational` as
+`uplc.ledger_api.ratio.Rational`. Each has `to_data()` (`toBuiltinData`)
+returning uplc's `PlutusData`, and `from_data(d)` (`fromBuiltinData`)
+returning the value or `None` for `Nothing`. The constructor indices are the
+ones in the Haskell `makeIsData*Indexed` splices, and `from_data` is as
+lenient as the TH-derived Haskell instance (a constructor with extra
+trailing fields still parses) and normalises a `Rational` as `unsafeRatio`
+does. The ledger's translation into these types (cardano-ledger's
 `Cardano.Ledger.*.TxInfo`) is not part of uplc.
 
 ```python
 from uplc.data_codec import decode_data, encode_data
-from uplc.ledger_api import v1, v2
+from uplc.ledger_api import v1, v2, v3
 
 ctx = v1.ScriptContext.from_data(decode_data(raw))   # None if it is not a V1 context
 assert v2.ScriptContext.from_data(ctx.to_data()) is None
+assert v3.ScriptContext.from_data(ctx.to_data()) is None
 script_arg = encode_data(ctx.to_data())
 ```
 
-The evidence: plutus's own `ContextDecoding` test data, every V1/V2 `TxInfo`
-in cardano-ledger's Babbage and Conway `translations.cbor` goldens, and the
-splices re-read from the plutus sources (`tests/test_ledger_api_v1v2_*.py`).
+A V3 script takes one argument, `v3.ScriptContext(tx_info, redeemer,
+script_info)`; its `TxInfo` has the fee as `Lovelace`, the `TxId` as a bare
+bytestring, and the votes, proposals and treasury fields.
+
+The evidence: plutus's own `ContextDecoding` test data, every V1/V2/V3
+`TxInfo` in cardano-ledger's Babbage and Conway `translations.cbor` goldens,
+and the splices re-read from the plutus sources
+(`tests/test_ledger_api_v1v2_*.py`, `tests/test_ledger_api_v3_*.py`).
 Haskell's own answers are recorded from vibe-node's ledger oracle
-(`tests/oracle/record_ledger_api_v1v2.py`, cardano-node 11.2.4's
-plutus-ledger-api 1.71.0.0): `toData` bytes for the 174 golden `TxInfo`s and
-`fromBuiltinData` verdicts for 104 V1/V2 cases, all equal to ours. Known differences are in
-`docs/divergences-ledger-api-types.md`.
+(cardano-node 11.2.4's plutus-ledger-api 1.71.0.0;
+`tests/oracle/record_ledger_api_v1v2.py`, `record_ledger_api_v3.py`):
+`toData` bytes for the 200 golden `TxInfo`s (174 V1/V2, 26 V3),
+`fromBuiltinData` verdicts for 104 V1/V2 cases and 1253 V3 cases, all equal
+to ours. Known differences are in `docs/divergences-ledger-api-types.md`.
 
 ## Running tests
 
