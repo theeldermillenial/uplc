@@ -21,6 +21,8 @@ The checks are the ``ReadKnownIn`` instances of the argument types:
 
 from __future__ import annotations
 
+import functools
+
 from typing import Callable, Dict, List, Optional, Tuple
 
 from .ast import (
@@ -31,6 +33,7 @@ from .ast import (
     BuiltinBool,
     BuiltinByteString,
     BuiltinInteger,
+    BuiltinArray,
     BuiltinList,
     BuiltinPair,
     BuiltinString,
@@ -41,6 +44,7 @@ from .ast import (
     show_int,
 )
 from . import ex_memory_usage as _exmem
+from .universe import constant_uni
 from .semantics import (
     MAX_BOUND_BYTESTRING,
     MAX_BOUND_INTEGER,
@@ -315,14 +319,60 @@ def _element_unlifts(sample: AST, typ) -> bool:
     return isinstance(sample, typ)
 
 
-def _type_name(typ) -> str:
-    if typ is SOME_CONSTANT:
-        return "constant"
+#: ``notAConstant = structuralUnliftingError "Not a constant"`` (Builtin/Result.hs:142).
+NOT_A_CONSTANT = "Not a constant"
+
+
+def _expected_uni(typ):
+    """The ``DefaultUni`` type an unlifting type stands for."""
+    from . import universe as _u
+
     if isinstance(typ, ListOf):
-        return f"list {_type_name(typ.elem)}"
+        return _u.uni_list(_expected_uni(typ.elem))
     if isinstance(typ, PairOf):
-        return f"pair {_type_name(typ.fst)} {_type_name(typ.snd)}"
-    return typ.__name__
+        return _u.uni_pair(_expected_uni(typ.fst), _expected_uni(typ.snd))
+    if issubclass(typ, PlutusData):
+        return _u.DefaultUni.Data
+    return _atom_of_class()[typ]
+
+
+def _type_mismatch(typ, a: AST) -> str:
+    """The structural unlifting error of an argument that does not unlift to ``typ``.
+
+    A non-constant is ``notAConstant`` (``asConstant``, Builtin/HasConstant.hs:61);
+    a constant of another type is ``typeMismatchError uniExp uniAct``
+    (Builtin/KnownType.hs:284-295): ``Type mismatch: expected: <t>; actual: <t>``.
+    """
+    from . import universe as _u
+
+    if not isinstance(a, Constant):
+        return NOT_A_CONSTANT
+    return (
+        "Type mismatch: expected: "
+        + _u.display_uni(_expected_uni(typ))
+        + "; actual: "
+        + _u.display_uni(_u.constant_uni(a))
+    )
+
+
+@functools.lru_cache(maxsize=None)
+def _atom_of_class() -> dict:
+    """uplc's constant class of each atomic built-in type."""
+    from . import universe as _u
+    from . import ast as _ast
+
+    U = _u.DefaultUni
+    return {
+        BuiltinInteger: U.Integer,
+        BuiltinByteString: U.ByteString,
+        BuiltinString: U.String,
+        _ast.BuiltinUnit: U.Unit,
+        BuiltinBool: U.Bool,
+        BuiltinBLS12381G1Element: U.BLS12_381_G1_Element,
+        BuiltinBLS12381G2Element: U.BLS12_381_G2_Element,
+        _ast.BuiltinBLS12381Mlresult: U.BLS12_381_MlResult,
+        BuiltinValue: U.Value,
+    }
 
 
 #: (builtin, variant, denotation) -> per argument: (type, operational checks).
@@ -371,35 +421,65 @@ def unlift_arguments(
             pass
         elif typ is SOME_CONSTANT:
             if not isinstance(a, Constant):
-                raise BuiltinTypeError(
-                    f"{builtin.name}: argument {i} is not a constant (notAConstant)"
-                )
+                raise BuiltinTypeError(NOT_A_CONSTANT)
         elif isinstance(typ, ListOf):
             if not (
                 isinstance(a, BuiltinList)
                 and _element_unlifts(a.sample_value, typ.elem)
             ):
-                raise BuiltinTypeError(
-                    f"Type mismatch: argument {i} of {builtin.name} is not a "
-                    f"{_type_name(typ)}"
-                )
+                raise BuiltinTypeError(_type_mismatch(typ, a))
         elif not isinstance(a, typ):
             if isinstance(a, PlutusData) and issubclass(typ, PlutusData):
                 wrong_data_constructor = True
             else:
-                raise BuiltinTypeError(
-                    f"Type mismatch: argument {i} of {builtin.name} is not a "
-                    f"{_type_name(typ)}"
-                )
+                raise BuiltinTypeError(_type_mismatch(typ, a))
         for check in checks:
             check(a)
     return wrong_data_constructor
 
 
+_EXPECTED_LIST = "Expected a list but got something else"
+_EXPECTED_PAIR = "Expected a pair but got something else"
+_EXPECTED_ARRAY = "Expected an array but got something else"
+
+#: builtin -> (argument, class, text): the shape a ``SomeConstant`` argument
+#: must have, else ``structuralUnliftingError text`` (Builtins.hs:1655-1745,
+#: 2345-2420, 2500-2515).
+_SOME_CONSTANT_SHAPES = {
+    _F.FstPair: (0, BuiltinPair, _EXPECTED_PAIR),
+    _F.SndPair: (0, BuiltinPair, _EXPECTED_PAIR),
+    _F.ChooseList: (0, BuiltinList, _EXPECTED_LIST),
+    _F.MkCons: (1, BuiltinList, _EXPECTED_LIST),
+    _F.HeadList: (0, BuiltinList, _EXPECTED_LIST),
+    _F.TailList: (0, BuiltinList, _EXPECTED_LIST),
+    _F.NullList: (0, BuiltinList, _EXPECTED_LIST),
+    _F.DropList: (1, BuiltinList, _EXPECTED_LIST),
+    _F.ListToArray: (0, BuiltinList, _EXPECTED_LIST),
+    _F.LengthOfArray: (0, BuiltinArray, _EXPECTED_ARRAY),
+    _F.IndexArray: (0, BuiltinArray, _EXPECTED_ARRAY),
+    _F.MultiIndexArray: (0, BuiltinArray, _EXPECTED_ARRAY),
+}
+
+
 def check_after_costing(
     builtin: BuiltInFun, arguments: List[AST], semvar: BuiltinSemanticsVariant
 ) -> None:
-    """The bounds a denotation checks before it computes (``BuiltinResult``), after costing."""
+    """The checks a denotation makes before it computes (``BuiltinResult``), after costing.
+
+    The polymorphic builtins take a ``SomeConstant`` and fail structurally on
+    a constant of the wrong shape, with the denotation's own text.
+    """
+    shape = _SOME_CONSTANT_SHAPES.get(builtin)
+    if shape is not None:
+        i, cls, text = shape
+        if not isinstance(arguments[i], cls):
+            raise BuiltinTypeError(text)
+        if builtin is _F.MkCons:
+            x, xs = arguments
+            if constant_uni(x) != constant_uni(xs.sample_value):
+                raise BuiltinTypeError(
+                    "The type of the value does not match the type of elements in the list"
+                )
     if ensurable_byte_string(semvar):
         for i, check in _ENSURABLE_BYTESTRING_AFTER_COSTING.get(builtin, ()):
             check(arguments[i])

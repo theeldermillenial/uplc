@@ -1,0 +1,333 @@
+{
+  "cases": {
+    "app_head_app": {
+      "program_sha256": "48e148a910c3e71c5ee86f199aa60d866d49ef50ab8124064824ff402c486a65",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: \\f-0 g-1 -> f-0 g-1 (g-1 f-0) (force f-0) (delay g-1)\n"
+    },
+    "builtin_partial": {
+      "program_sha256": "40b24518d615093f9c12fd12fcecaa89a43a0ae000648a398761bfca1b82f6b2",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: 0\n"
+    },
+    "builtin_partial_long": {
+      "program_sha256": "5c68bed07569ecf9a86f649f729d6689c0ade97045068e3f7d4ee3b90c2a49ea",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: 0\n"
+    },
+    "builtin_term_expected": {
+      "program_sha256": "f33057994e4336d5f7736a4f0bc2cf291837229fa252fa1429247a9b356dfa69",
+      "stderr": "An error has occurred:\nA builtin expected a term argument, but something else was received\nCaused by: force (force ifThenElse)\n"
+    },
+    "case_array": {
+      "program_sha256": "bf34a8cb49d0666d7b6fbaea01cbdd74d8630c489f8c199fb1c73cd7409b235b",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\n(array integer) isn't supported in 'case'\nCaused by: [1]\n"
+    },
+    "case_builtin_bad_bool": {
+      "program_sha256": "a556331ee3d59c9d68f187be7d2b644512188f40e787297356c849b25ebdbd3a",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\n'case True' is out of bounds for the given number of branches: 1\nCaused by: True\n"
+    },
+    "case_bytestring": {
+      "program_sha256": "cd8efb2da98f340e5419017c10cac626a5fa887f935a964d0a478087405d50b4",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\nbytestring isn't supported in 'case'\nCaused by: #00\n"
+    },
+    "case_cause": {
+      "program_sha256": "69e03d3df1ade178ad08d87ce440c777a217d7994d8eff5cba8ecbcb586d0bb9",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: \\s-0 -> case s-0 [(\\a-1 -> a-1), (\\a-2 b-3 -> b-3 a-2), (delay 3)]\n"
+    },
+    "case_data_full_not_constr": {
+      "program_sha256": "c4b896808168f92f66c281cd0f9659a8d91c20a1edf6822699ea09334a00a71a",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\nCasing on data only supports Data.Constr values\nCaused by: I 1\n"
+    },
+    "case_data_full_out_of_bounds": {
+      "program_sha256": "51d16a1cd4e1e9cf990d95f59e8ec2f738694db7fa3616199e622a82bf911281",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\n'case (Constr 5 [I 1, B #ff])' is out of bounds for the given number of branches: 1\nCaused by: Constr 5 [I 1, B #ff]\n"
+    },
+    "case_data_no_data": {
+      "program_sha256": "447beed7b01ed2d7747d00321d4c191146f5cff535e0b30df68c02f7246d9a60",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\nCasing on data is not supported\nCaused by: I 1\n"
+    },
+    "case_int_negative": {
+      "program_sha256": "d4a70ae43e5824375598e04afbbce656b4a24f2d14fa7052acf26072558a7f1d",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\n'case -1' is out of bounds for the given number of branches: 1\nCaused by: -1\n"
+    },
+    "case_int_out_of_bounds": {
+      "program_sha256": "415b912e5711c709cb6ecbd70518165f65c7e86f1b901950632fd2b3651ae756",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\n'case 5' is out of bounds for the given number of branches: 2\nCaused by: 5\n"
+    },
+    "case_list_empty_one": {
+      "program_sha256": "da3af1fa654b63c890b205627005a1a154dcb8b75deb00b8da83792072d50b58",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\nExpected non-empty list, got empty list for casing list\nCaused by: []\n"
+    },
+    "case_list_long_out_of_bounds": {
+      "program_sha256": "7a57c7081be15b65457e8b3537ca6538f4d79f8596b107f5645848427ad4874b",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\n'case [ #00efefefefefefefef\n, #01efefefefefefefef\n, #02efefefefefefefef\n, #03efefefefefefefef\n, #04efefefefefefefef\n, #05efefefefefefefef\n, #06efefefefefefefef\n, #07efefefefefefefef\n, #08efefefefefefefef\n, #09efefefefefefefef ]' is out of bounds for the given number of branches: 3\nCaused by: [ #00efefefefefefefef\n           , #01efefefefefefefef\n           , #02efefefefefefefef\n           , #03efefefefefefefef\n           , #04efefefefefefefef\n           , #05efefefefefefefef\n           , #06efefefefefefefef\n           , #07efefefefefefefef\n           , #08efefefefefefefef\n           , #09efefefefefefefef ]\n"
+    },
+    "case_list_three": {
+      "program_sha256": "e365c19253c27765ef0b4d1f605b8738c07a319665ee5e05e3642bdf9ba02203",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\n'case [1,2]' is out of bounds for the given number of branches: 3\nCaused by: [1,2]\n"
+    },
+    "case_pair_two": {
+      "program_sha256": "f37027851dc4f0d9803b3b3ec1b72ab7d046c94a7e7ec7783541ee79b9ebea5a",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\n'case (1, True)' is out of bounds for the given number of branches: 2\nCaused by: (1, True)\n"
+    },
+    "case_string": {
+      "program_sha256": "9d3757af348dff97e1e31fa43add8fe8092d53bce41c8204eb4ecea3df3ffc65",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\nstring isn't supported in 'case'\nCaused by: \"s\"\n"
+    },
+    "case_unit_two": {
+      "program_sha256": "8ae065daf24c63c41fbbbdd1305e7b4cdbde017557dab05d6341dc75daaab48f",
+      "stderr": "An error has occurred:\n'case' over a value of a built-in type failed with\n'case ()' is out of bounds for the given number of branches: 2\nCaused by: ()\n"
+    },
+    "const_array": {
+      "program_sha256": "b93a042cf8ea9cb86d3c41bd7c545092c7159cad1c16047394c1dbb33c1094a5",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [1,2,3]\n"
+    },
+    "const_array_bytestring": {
+      "program_sha256": "4f943fa7a1a8750df84ecd3756dc2fc6e46098feb378fff3a0a83efc3d011c3f",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [#01, #02]\n"
+    },
+    "const_big": {
+      "program_sha256": "e59f8082b63b198c1c04dc0552f9d53ba3ec9ba8ca72197b49c3c1318252fa31",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: -10000000000000000000000000000000000000000\n"
+    },
+    "const_bls_g1": {
+      "program_sha256": "14cc5609ad2b9657fdf8c5557c86b48d597abfd018e04f4ac0128265110d1865",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: 0xc00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\n"
+    },
+    "const_bls_g2": {
+      "program_sha256": "5c12c78848e33d0822158adb5a6cd675700d100c9a3e777f0ccf9b3172e64732",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: 0xc00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\n"
+    },
+    "const_bool": {
+      "program_sha256": "8b57d21d675476d2fe9a3403f74a4c34a961ea1695a2f19bcfb48284b3659eaa",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: False\n"
+    },
+    "const_bytestring_empty": {
+      "program_sha256": "bfe9d475dfdb11702a0f3f1780e0f161d2b505d67a52e5944e5dd8c73aa202b8",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: #\n"
+    },
+    "const_bytestring_long": {
+      "program_sha256": "b18fbe800144cc36e6aa3f02df92f712b95ca00376e41b1d4259ac1008c0b858",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: #dededededededededededededededededededededededededededededededededededededededededededededededededededededededededededede\n"
+    },
+    "const_data_bytes": {
+      "program_sha256": "ce897733a3fa6ec0addbf408f19e4716c463deb3573eba5eae968af78f5b5973",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: B #0102\n"
+    },
+    "const_data_head": {
+      "program_sha256": "de5a6c5fe51ddf784278a4717647f39a7bb6cb56ec4d7ae505be9cb5be716089",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: I 5\n"
+    },
+    "const_data_integer": {
+      "program_sha256": "3a5668ac6a7eaad5b2fcfabea292313157a0acb8772d36ca6562876ec619bb57",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: I -3\n"
+    },
+    "const_data_long": {
+      "program_sha256": "69977c9d456c72f208d8ebd6d496cb017ecf7e067877d5786bce54a415ee75af",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: List\n             [ Constr 0 [I 1000000000, B #efefefefefef]\n             , Constr 1 [I 1000000001, B #efefefefefef]\n             , Constr 2 [I 1000000002, B #efefefefefef]\n             , Constr 3 [I 1000000003, B #efefefefefef]\n             , Constr 4 [I 1000000004, B #efefefefefef]\n             , Constr 5 [I 1000000005, B #efefefefefef] ]\n"
+    },
+    "const_data_nested": {
+      "program_sha256": "d03ffc2ce3e2cc03de6e430edec0918ed73a3f7bdbdfbd508c737fa2af2a569f",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: Constr 0\n             [ Map [(I 1, List [B #, I 2]), (B #ff, Constr 5 [])]\n             , List [List [List []]]\n             , I -1 ]\n"
+    },
+    "const_in_lambda": {
+      "program_sha256": "ab1d6068e8f158700dcaf2bb9ca3fd5242ac74b946552427de68f4669f2435bd",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: \\x-0 -> x-0 (Map []) []\n"
+    },
+    "const_list_bool": {
+      "program_sha256": "b20dac2d45c387d88c6d2bdd6c11b00d619f112c8a5f59a1b97d0ff99f19f297",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [True,False]\n"
+    },
+    "const_list_bytestring": {
+      "program_sha256": "703e3e22dc9b516df65f5d31b020f843740892e418300bda1486fcab4e8e14fc",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [#00, #ff01]\n"
+    },
+    "const_list_data": {
+      "program_sha256": "31f1e060dda666b9e98c9d3757c6296c4fcb274a479ac08e31373be8bda4bbd8",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [I 1, Constr 0 [B #aa]]\n"
+    },
+    "const_list_empty": {
+      "program_sha256": "7f67ad825cc395542fda0852ae40765efaed68e15d051608718451d3d93d9bad",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: []\n"
+    },
+    "const_list_integer": {
+      "program_sha256": "2f2ccc9ac765b141272b40058fc99107e038a15f9034e19d94429df8a692e799",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [1,-2,3]\n"
+    },
+    "const_list_integer_long": {
+      "program_sha256": "1b35ec38b29ba0139d1bc252549975d2d6002208a975632669fbe5d6f216b859",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [10000000000,10000000001,10000000002,10000000003,10000000004,10000000005,10000000006,10000000007,10000000008,10000000009,10000000010,10000000011]\n"
+    },
+    "const_list_list": {
+      "program_sha256": "5f98ab04a811587b12ccfc15b3af408d3b70046a2742df849106f5be120c6d58",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [[1,2], [], [3]]\n"
+    },
+    "const_list_long": {
+      "program_sha256": "2b05be8fbbc4d6b6bacd61610f23c8155c76d50575094b49676ae28621bf2c0f",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [ #00cdcdcdcdcdcdcdcdcdcd\n           , #01cdcdcdcdcdcdcdcdcdcd\n           , #02cdcdcdcdcdcdcdcdcdcd\n           , #03cdcdcdcdcdcdcdcdcdcd\n           , #04cdcdcdcdcdcdcdcdcdcd\n           , #05cdcdcdcdcdcdcdcdcdcd\n           , #06cdcdcdcdcdcdcdcdcdcd\n           , #07cdcdcdcdcdcdcdcdcdcd ]\n"
+    },
+    "const_list_pair": {
+      "program_sha256": "8009e3871b4053175c3c256abe02bfa1ca7a641e862787f39b89193a26290202",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [(1, \"x\"), (-2, \"y\")]\n"
+    },
+    "const_list_pair_data": {
+      "program_sha256": "aa96c38f16976b363dce4234c03bb2fb235c4bb34cda7f28869dd3a7d23c9f31",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [(I 1, B #)]\n"
+    },
+    "const_list_string": {
+      "program_sha256": "b7133396013a4b5d9c2dd2823e44ed7b7afb8848b2379edafa1d06fc448404de",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [\"a\", \"b c\"]\n"
+    },
+    "const_list_unit": {
+      "program_sha256": "e3e640ea1d1ec4ed2b97090ff8814e06188bab3339b1715e808f3b2b69e7cd38",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [(),()]\n"
+    },
+    "const_mlresult": {
+      "program_sha256": "6737478b2d64b370622e043017f05231cbd0603c55b7be6859d6221059865a5f",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: 1\n"
+    },
+    "const_negative": {
+      "program_sha256": "88fa63ca761466e524b25086bf48b9f24584aa2d137534337d5a0c6f6ab49caf",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: -5\n"
+    },
+    "const_pair": {
+      "program_sha256": "d397c7af33a23bae635a3116d8753cddb5cae5e2bbc6cb537fb9e926d1fb9d80",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: ([1,2], (True, #aa))\n"
+    },
+    "const_string_escapes": {
+      "program_sha256": "1167132b0ad8a3fd9f2a51908b7a49f451ca3382e4721443ac181cbedb041f9f",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: \"q\\\"b\\\\ t\\t n\\n r\\r nul\\NUL del\\DEL so\\SO\\&H e\\ESC 1\\SOH\"\n"
+    },
+    "const_string_unicode": {
+      "program_sha256": "e7b67b16264c2e43e783e6befac974f9d07a7f56880a120ac206b656a89f3c65",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: \"\u2200x \u00e9 \u00a0 \\8203 \\133 \ud83d\ude00 \u00a09 \u04d25\"\n"
+    },
+    "const_unit": {
+      "program_sha256": "15e98e78bc3a302b8a63d36dd7519ce1a09d6c09ee162732e4eed4823216fed4",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: ()\n"
+    },
+    "const_value": {
+      "program_sha256": "f332d59b473cc7f9cd56f5348ee2774944385f6290ea87a341738a419f5a2f7d",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: [(#aa, [(#01, 5), (#02, -3)]), (#bb, [(#, 1)])]\n"
+    },
+    "const_value_empty": {
+      "program_sha256": "e9e02e710bab49b4b1923e84ce653a62ebf97b0934033978a57cee65c3e9e6f5",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: []\n"
+    },
+    "constr_cause": {
+      "program_sha256": "e20463a93e6de3341ee4fb63d9f3dfbd0be2dfb245d0f06e5c11c73a4e9349f9",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: constr 7 [1, (addInteger 2), (\\x-0 -> x-0)]\n"
+    },
+    "constr_empty": {
+      "program_sha256": "50cab6f3f584f7402f774986ef9fdb0b04144328ddd6e1609136814ceabba363",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: constr 0 []\n"
+    },
+    "constr_long": {
+      "program_sha256": "ccee560ae70b4d39925735d9e255153184e87171676e7f1bdb2aff35b03c2438",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: constr 1\n             [ #00abababababababababababab\n             , #01abababababababababababab\n             , #02abababababababababababab\n             , #03abababababababababababab\n             , #04abababababababababababab\n             , #05abababababababababababab ]\n"
+    },
+    "deep_app": {
+      "program_sha256": "e85308ec85c34c3391106d0c2d1aae7c2441f0ceb38cdad3a600be7a18048104",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: \\f-0 ->\n             f-0\n               (f-0\n                  (f-0\n                     (f-0\n                        (f-0\n                           (f-0\n                              (f-0\n                                 (f-0\n                                    (f-0\n                                       (f-0\n                                          (f-0\n                                             (f-0\n                                                (f-0\n                                                   (f-0\n                                                      (f-0\n                                                         (f-0\n                                                            (f-0\n                                                               (f-0\n                                                                  (f-0\n                                                                     (f-0\n                                                                        (f-0\n                                                                           (f-0\n                                                                              (f-0\n                                                                                 (f-0\n                                                                                    (f-0\n                                                                                       (f-0\n                                                                                          (f-0\n                                                                                             (f-0\n                                                                                                (f-0\n                                                                                                   (f-0\n                                                                                                      2\n                                                                                                      3)\n                                                                                                   3)\n                                                                                                3)\n                                                                                             3)\n                                                                                          3)\n                                                                                       3)\n                                                                                    3)\n                                                                                 3)\n                                                                              3)\n                                                                           3)\n                                                                        3)\n                                                                     3)\n                                                                  3)\n                                                               3)\n                                                            3)\n                                                         3)\n                                                      3)\n                                                   3)\n                                                3)\n                                             3)\n                                          3)\n                                       3)\n                                    3)\n                                 3)\n                              3)\n                           3)\n                        3)\n                     3)\n                  3)\n               3\n"
+    },
+    "deep_case": {
+      "program_sha256": "78e8ff3874688367352ad4c6d8597c041bed1dde6abad7630f06fac23f664ff0",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: \\q-0 ->\n             case\n               (constr 19\n                  [ (case\n                       (constr 18\n                          [ (case\n                               (constr 17\n                                  [ (case\n                                       (constr 16\n                                          [ (case\n                                               (constr 15\n                                                  [ (case\n                                                       (constr 14\n                                                          [ (case\n                                                               (constr 13\n                                                                  [ (case\n                                                                       (constr 12\n                                                                          [ (case\n                                                                               (constr 11\n                                                                                  [ (case\n                                                                                       (constr 10\n                                                                                          [ (case\n                                                                                               (constr 9\n                                                                                                  [ (case\n                                                                                                       (constr 8\n                                                                                                          [ (case\n                                                                                                               (constr 7\n                                                                                                                  [ (case\n                                                                                                                       (constr 6\n                                                                                                                          [ (case\n                                                                                                                               (constr 5\n                                                                                                                                  [ (case\n                                                                                                                                       (constr 4\n                                                                                                                                          [ (case\n                                                                                                                                               (constr 3\n                                                                                                                                                  [ (case\n                                                                                                                                                       (constr 2\n                                                                                                                                                          [ (case\n                                                                                                                                                               (constr 1\n                                                                                                                                                                  [ (case\n                                                                                                                                                                       (constr 0\n                                                                                                                                                                          [ #ab ])\n                                                                                                                                                                       [ (\\x-1 ->\n                                                                                                                                                                            x-1)\n                                                                                                                                                                       , #ab ]) ])\n                                                                                                                                                               [ (\\x-2 ->\n                                                                                                                                                                    x-2)\n                                                                                                                                                               , (case\n                                                                                                                                                                    (constr 0\n                                                                                                                                                                       [ #ab ])\n                                                                                                                                                                    [ (\\x-3 ->\n                                                                                                                                                                         x-3)\n                                                                                                                                                                    , #ab ]) ]) ])\n                                                                                                                                                       [ (\\x-4 ->\n                                                                                                                                                            x-4)\n                                                                                                                                                       , (case\n                                                                                                                                                            (constr 1\n                                                                                                                                                               [ (case\n                                                                                                                                                                    (constr 0\n                                                                                                                                                                       [ #ab ])\n                                                                                                                                                                    [ (\\x-5 ->\n                                                                                                                                                                         x-5)\n                                                                                                                                                                    , #ab ]) ])\n                                                                                                                                                            [ (\\x-6 ->\n                                                                                                                                                                 x-6)\n                                                                                                                                                            , (case\n                                                                                                                                                                 (constr 0\n                                                                                                                                                                    [ #ab ])\n                                                                                                                                                                 [ (\\x-7 ->\n                                                                                                                                                                      x-7)\n                                                                                                                                                                 , #ab ]) ]) ]) ])\n                                                                                                                                               [ (\\x-8 ->\n                                                                                                                                                    x-8)\n                                                                                                                                               , () ]) ])\n                                                                                                                                       [ (\\x-9 ->\n                                                                                                                                            x-9)\n                                                                                                                                       , () ]) ])\n                                                                                                                               [ (\\x-10 ->\n                                                                                                                                    x-10)\n                                                                                                                               , () ]) ])\n                                                                                                                       [ (\\x-11 ->\n                                                                                                                            x-11)\n                                                                                                                       , () ]) ])\n                                                                                                               [ (\\x-12 ->\n                                                                                                                    x-12)\n                                                                                                               , () ]) ])\n                                                                                                       [ (\\x-13 ->\n                                                                                                            x-13)\n                                                                                                       , () ]) ])\n                                                                                               [ (\\x-14 ->\n                                                                                                    x-14)\n                                                                                               , () ]) ])\n                                                                                       [ (\\x-15 ->\n                                                                                            x-15)\n                                                                                       , () ]) ])\n                                                                               [ (\\x-16 ->\n                                                                                    x-16)\n                                                                               , () ]) ])\n                                                                       [ (\\x-17 ->\n                                                                            x-17)\n                                                                       , () ]) ])\n                                                               [ (\\x-18 -> x-18)\n                                                               , () ]) ])\n                                                       [(\\x-19 -> x-19), ()]) ])\n                                               [(\\x-20 -> x-20), ()]) ])\n                                       [(\\x-21 -> x-21), ()]) ])\n                               [(\\x-22 -> x-22), ()]) ])\n                       [(\\x-23 -> x-23), ()]) ])\n               [(\\x-24 -> x-24), ()]\n"
+    },
+    "deep_data": {
+      "program_sha256": "54889546d2cdc9dc5667487cc0cfe68fef64c6ad10dfe5b3af956c9617b0ab74",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: Constr 24\n             [ Constr 23\n                 [ Constr 22\n                     [ Constr 21\n                         [ Constr 20\n                             [ Constr 19\n                                 [ Constr 18\n                                     [ Constr 17\n                                         [ Constr 16\n                                             [ Constr 15\n                                                 [ Constr 14\n                                                     [ Constr 13\n                                                         [ Constr 12\n                                                             [ Constr 11\n                                                                 [ Constr 10\n                                                                     [ Constr 9\n                                                                         [ Constr 8\n                                                                             [ Constr 7\n                                                                                 [ Constr 6\n                                                                                     [ Constr 5\n                                                                                         [ Constr 4\n                                                                                             [ Constr 3\n                                                                                                 [ Constr 2\n                                                                                                     [ Constr 1\n                                                                                                         [ Constr 0\n                                                                                                             [ I 7\n                                                                                                             , B #0102 ]\n                                                                                                         , B #0102 ]\n                                                                                                     , B #0102 ]\n                                                                                                 , B #0102 ]\n                                                                                             , B #0102 ]\n                                                                                         , B #0102 ]\n                                                                                     , B #0102 ]\n                                                                                 , B #0102 ]\n                                                                             , B #0102 ]\n                                                                         , B #0102 ]\n                                                                     , B #0102 ]\n                                                                 , B #0102 ]\n                                                             , B #0102 ]\n                                                         , B #0102 ]\n                                                     , B #0102 ]\n                                                 , B #0102 ]\n                                             , B #0102 ]\n                                         , B #0102 ]\n                                     , B #0102 ]\n                                 , B #0102 ]\n                             , B #0102 ]\n                         , B #0102 ]\n                     , B #0102 ]\n                 , B #0102 ]\n             , B #0102 ]\n"
+    },
+    "deep_delay": {
+      "program_sha256": "57432ffd61ebe2246e0afc580193300be660a73b65d5ebb9e01ce24550d7f061",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: 0\n"
+    },
+    "delay_cause": {
+      "program_sha256": "fefccadaa179d6164f15e559ed36dc17b05e122eb02e9f12a4451aba75382a5c",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: 1\n"
+    },
+    "divide_by_zero": {
+      "program_sha256": "cb585e17a6c3474fa1f1a4a1c057800e1c00deea1352645b942bcb7e53dd1401",
+      "stderr": "An error has occurred:\nThe machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.\nCaused by: divideInteger 1 0\n"
+    },
+    "error": {
+      "program_sha256": "3db5541536d16f052b3777ef858aaab2532d49207408f4a52708b29601defd95",
+      "stderr": "An error has occurred:\nThe machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.\nCaused by: error\n"
+    },
+    "error_in_app": {
+      "program_sha256": "e6af9ce0d5f3497f2ab1bea330a6c81babf4e59e55af2297b40cd771be7e7e34",
+      "stderr": "An error has occurred:\nThe machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.\nCaused by: error\n"
+    },
+    "head_empty": {
+      "program_sha256": "46b1f6dba17141ab7f341a7f98e218e3fb6158f879656dce9a87af97634d1272",
+      "stderr": "An error has occurred:\nThe machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.\nCaused by: force headList []\n"
+    },
+    "lambda_body_lambda_arg": {
+      "program_sha256": "aa9adfe4c314c6a39e42aba36591871925017ff7a512d2540ab39fef5baed905",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: \\f-0 -> f-0 (\\x-1 -> x-1) (delay (\\y-2 -> y-2))\n"
+    },
+    "lambda_cause": {
+      "program_sha256": "0c2afc27f05ec1b4d0e00876fe212686f61c25fc661fab03bf6e2a64aa679653",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: \\x-0 y-1 z-2 -> z-2 y-1 x-0\n"
+    },
+    "lambda_closure": {
+      "program_sha256": "463967c48a8a136f5cd154fed32cf4e667c346c8d6ad82e6be0dbb39f1a333e0",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: \\y-0 -> y-0 #cafe 7\n"
+    },
+    "lambda_long_binders": {
+      "program_sha256": "109b24627d0e11e230d40759ec1d849642e9bff8998f41f1c8bdd296a2175b2a",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: \\aaaaaaaaaaaaaaaa-0\n            bbbbbbbbbbbbbbbbbbbb-1\n            cccccccccccccccccc-2\n            dddddddddddddddddddd-3\n            eeeeeeeeeeeeeeeeee-4 ->\n             eeeeeeeeeeeeeeeeee-4\n               dddddddddddddddddddd-3\n               cccccccccccccccccc-2\n               bbbbbbbbbbbbbbbbbbbb-1\n               aaaaaaaaaaaaaaaa-0\n"
+    },
+    "long_spine": {
+      "program_sha256": "0389539fd22071c74790190b277cd54bd81b2876e13005b5e9f7c01384a54518",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: \\f-0 ->\n             f-0\n               1000000000000000\n               1000000000000001\n               1000000000000002\n               1000000000000003\n               1000000000000004\n               1000000000000005\n               1000000000000006\n               1000000000000007\n"
+    },
+    "missing_case_branch": {
+      "program_sha256": "a5cc457656cdfa031d92b248aa76949c8be40241d8e4541d62d49af2af1f699a",
+      "stderr": "An error has occurred:\nCase expression missing the branch required by the scrutinee tag: 3\nCaused by: constr 3 [1]\n"
+    },
+    "nested_long_spine": {
+      "program_sha256": "dab851db7d3b7f700797e122549b4e19818be5dbd041d82f6b83d65a272e1922",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: \\f-0 ->\n             f-0\n               (f-0 1000000000000 1000000000000 True)\n               (f-0 1000000000001 999999999999 True)\n               (f-0 1000000000002 999999999998 True)\n               (f-0 1000000000003 999999999997 True)\n               (f-0 1000000000004 999999999996 True)\n"
+    },
+    "non_constr_scrutinee": {
+      "program_sha256": "32b909a296c8ec094122ce9d461640c59829260ad995749fd6b13a7d3e07ab28",
+      "stderr": "An error has occurred:\nA non-constructor/non-builtin value was scrutinized in a case expression\nCaused by: \\x-0 -> x-0\n"
+    },
+    "non_function": {
+      "program_sha256": "f41df6d1a1cc2187f83df2163c806bf0071a2103a5cc42a60f85a25053951715",
+      "stderr": "An error has occurred:\nAttempted to apply a non-function.\nCaused by: 1\n"
+    },
+    "non_polymorphic": {
+      "program_sha256": "3919ca8a2405764c76ce1df3dba55b5b2958bd5c7d18380669cc8f62b51a2d41",
+      "stderr": "An error has occurred:\nAttempted to instantiate a non-polymorphic term.\nCaused by: 1\n"
+    },
+    "out_of_budget": {
+      "program_sha256": "648291b667a41175410d4a498304a978f73255ce2e46f98d35141d0569fca8d7",
+      "stderr": "An error has occurred:\nThe machine terminated part way through evaluation due to overspending the budget.\nThe budget when the machine terminated was:\n({cpu: -1996100\n| mem: 86800})\nNegative numbers indicate the overspent budget; note that this only indicates the budget that was needed for the next step, not to run the program to completion.\n"
+    },
+    "out_of_budget_startup": {
+      "program_sha256": "95040c221e970c9435f6b4db261a47d77bf5a2dc677c807e5f55c3d29760d7cf",
+      "stderr": "An error has occurred:\nThe machine terminated part way through evaluation due to overspending the budget.\nThe budget when the machine terminated was:\n({cpu: -90\n| mem: -90})\nNegative numbers indicate the overspent budget; note that this only indicates the budget that was needed for the next step, not to run the program to completion.\n"
+    },
+    "trace_then_error": {
+      "program_sha256": "d4c8dad5145968706e8d06742ab1e0bb1ef38bcc09efb149ce162f355eb6a7ae",
+      "stderr": "An error has occurred:\nThe machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.\nCaused by: error\n"
+    },
+    "unexpected_term_argument": {
+      "program_sha256": "4a599e3a1dbeb9779c5bf00c4a7735588c3e2a535fa3949c8b66b8d30bd67d89",
+      "stderr": "An error has occurred:\nA builtin received a term argument when something else was expected\nCaused by: ifThenElse True\n"
+    },
+    "unlift_mismatch": {
+      "program_sha256": "ca5a6b10c8f852ca53e288da375cb21e760ad43c3db9c6fc57135e540d0d5264",
+      "stderr": "An error has occurred:\nCould not unlift a value:\nType mismatch: expected: integer; actual: bytestring\nCaused by: addInteger 1 #00ff\n"
+    },
+    "unlift_mismatch_list": {
+      "program_sha256": "105891ade180afb530b81b55b84c953ac40fa857d3d8e197fab857b8dc51bfb9",
+      "stderr": "An error has occurred:\nCould not unlift a value:\nType mismatch: expected: integer; actual: list integer\nCaused by: addInteger [1] 1\n"
+    },
+    "unlift_not_constant": {
+      "program_sha256": "6778aac55578d711942d72d1e4d9eae501780fb80bf3d04b7042b34b903253cf",
+      "stderr": "An error has occurred:\nCould not unlift a value:\nNot a constant\nCaused by: addInteger 1 (\\x-0 -> x-0)\n"
+    }
+  },
+  "uplc": "plutus 1.71.0.0 uplc evaluate -s [-R cpu:mem] (stderr = show err)"
+}

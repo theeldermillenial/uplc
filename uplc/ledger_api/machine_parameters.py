@@ -114,18 +114,27 @@ def machine_parameters_for(
     ``ledger_params`` is the on-chain cost model (the ledger's ``[Int64]``, in
     ``ParamName`` order). It goes through ``tagWithParamNames`` (missing
     parameters become ``maxBound``) and is applied onto the cost model of the
-    semantics variant, as ``mkEvaluationContext`` does. Without it the
-    variant's default parameters are used.
+    semantics variant, as ``mkEvaluationContext`` does
+    (:func:`uplc.ledger_api.evaluation_context.mk_evaluation_context` builds
+    the whole context; this builds the one entry ``toSemVar pv`` selects).
+    Without it the variant's default parameters are used.
     """
-    from ..cost_model import cost_models_for_variant
+    from .evaluation_context import mk_dyn_evaluation_context
     from .param_name import tag_with_param_names, to_cost_model_params
 
-    semvar = semantics_variant_for(ledger_language, protocol_version)
+    ll = PlutusLedgerLanguage(ledger_language)
+    pv = int(protocol_version)
+    semvar = semantics_variant_for(ll, pv)
     params = None
     if ledger_params is not None:
-        tagged, _warnings = tag_with_param_names(
-            PlutusLedgerLanguage(ledger_language), ledger_params
-        )
+        tagged, _warnings = tag_with_param_names(ll, ledger_params)
         params = to_cost_model_params(tagged)
-    cek, builtin = cost_models_for_variant(semvar, params)
-    return MachineParameters(semvar, cek, builtin, int(protocol_version))
+    # The evaluation context of ``mkEvaluationContext``, restricted to the one
+    # variant ``toSemVar pv`` selects (the others are never looked up for pv).
+    ctx = mk_dyn_evaluation_context(
+        ll, caser_for, (semvar,), lambda p: semantics_variant_for(ll, p), params
+    )
+    pars = ctx.lookup(ctx.to_sem_var(pv))
+    return MachineParameters(
+        semvar, pars.cek_machine_cost_model, pars.builtin_cost_model, pv
+    )

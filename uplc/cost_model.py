@@ -1252,7 +1252,78 @@ def default_cek_machine_cost_model_for_testing() -> CekMachineCostModel:
 
 
 class CostModelApplyError(ValueError):
-    """``CostModelApplyError`` (CostModelInterface.hs:244-253): applying parameters failed."""
+    """``CostModelApplyError`` (CostModelInterface.hs:244-253): applying parameters failed.
+
+    ``str()`` is Haskell's ``Pretty`` text (``"applyParams error: ..."``,
+    CostModelInterface.hs:262-272), :meth:`show` its derived ``Show``.
+    The constructors are :class:`CMUnknownParamError`,
+    :class:`CMInternalReadError` and :class:`CMInternalWriteError`.
+    """
+
+    @property
+    def kind(self) -> str:
+        return type(self).__name__
+
+    def show(self, d: int = 0) -> str:
+        return self.kind
+
+    def __eq__(self, other) -> bool:
+        return type(self) is type(other) and self.args == other.args
+
+    def __hash__(self) -> int:
+        return hash((type(self), self.args))
+
+
+class CMUnknownParamError(CostModelApplyError):
+    """``CMUnknownParamError !Text``: a parameter the target cost model does not have."""
+
+    def __init__(self, name: str):
+        self.name = name
+        super().__init__(name)
+
+    def show(self, d: int = 0) -> str:
+        from .pretty.hshow import con, show_string
+
+        return con("CMUnknownParamError", [show_string(self.name)], d)
+
+    def __str__(self) -> str:
+        return f"applyParams error: No such parameter in target cost model: {self.name}"
+
+
+class CMInternalReadError(CostModelApplyError):
+    """``CMInternalReadError``: the model did not serialise to a JSON object."""
+
+    def __init__(self):
+        super().__init__()
+
+    def __str__(self) -> str:
+        return (
+            "applyParams error: Internal problem occurred upon reading the given "
+            "cost model parameters"
+        )
+
+
+class CMInternalWriteError(CostModelApplyError):
+    """``CMInternalWriteError !String``: the applied parameters did not parse back."""
+
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(message)
+
+    def show(self, d: int = 0) -> str:
+        from .pretty.hshow import con, show_string
+
+        return con("CMInternalWriteError", [show_string(self.message)], d)
+
+    def __str__(self) -> str:
+        return (
+            "applyParams error: Internal problem occurred upon generating the applied "
+            f"cost model parameters with JSON error: {self.message}"
+        )
+
+
+#: ``cekMachineCostsPrefix`` (CostModelInterface.hs): the parameters of the machine model.
+CEK_MACHINE_COSTS_PREFIX = "cek"
 
 
 def _flatten_cost_model_json(obj, prefix: str, out: Dict[str, int]) -> None:
@@ -1294,7 +1365,7 @@ class _ParamReader(dict):
 
     def get(self, key, default=None):
         if key in self.read:
-            raise CostModelApplyError(f"parameter {key} is read twice")
+            raise CMInternalReadError()
         self.read[key] = default
         return default
 
@@ -1347,10 +1418,17 @@ def cost_models_for_variant(
     """
     merged = default_cost_model_params_for_variant(semvar)
     if params:
-        for name in params:
-            if name not in merged:
-                # failMissing: a given parameter the model does not have.
-                raise CostModelApplyError(f"CMUnknownParamError {name}")
+        # ``applySplitCostModelParams``: the machine parameters (prefix ``cek``)
+        # are applied first, then the builtin ones; ``Map.mergeA failMissing``
+        # meets the keys in ascending order, so the first unknown one fails.
+        machine = sorted(k for k in params if k.startswith(CEK_MACHINE_COSTS_PREFIX))
+        builtin = sorted(
+            k for k in params if not k.startswith(CEK_MACHINE_COSTS_PREFIX)
+        )
+        for part in (machine, builtin):
+            for name in part:
+                if name not in merged:
+                    raise CMUnknownParamError(name)
         merged.update(params)
     return (
         updated_cek_machine_cost_model_from_network_config(
