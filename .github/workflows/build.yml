@@ -65,7 +65,7 @@ jobs:
 
     - name: Install project
       # cbor2 comes from the prebuilt wheels of the cbor2 6.x fork's
-      # 6.1.5.post5 release (explicit uv index in pyproject.toml); no Rust
+      # 6.3.0.post1 release (explicit uv index in pyproject.toml); no Rust
       # toolchain is needed.
       run: |
         uv sync --dev
