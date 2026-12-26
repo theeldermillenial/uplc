@@ -222,7 +222,9 @@ plutus 1.71.0.0 `uplc` on a seeded corpus of random closed terms
 own strategies in `tests/test_roundtrips.py`, plus applications of every
 builtin to arguments of its type (and sometimes of the wrong type, with the
 wrong number of forces, or partially), `case` over `constr` values and over
-builtin constants, and `delay`, `force` and `error` in every position. For
+builtin constants, `delay`, `force` and `error` in every position, and the
+size-dependent integer and bytestring builtins on arguments of very different
+sizes. For
 each term the golden file `tests/golden/random_terms.golden.json` holds what
 Haskell's `uplc evaluate` gives under builtin semantics variant G and its cost
 model E: in counting mode the result (as flat, so up to alpha-equivalence) or

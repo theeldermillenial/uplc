@@ -227,6 +227,8 @@ def test_corpus_covers_every_builtin_and_the_term_paths():
         "UnliftingMachineError",
     ):
         assert cls in errors, cls
+    # The size-dependent costs are reached with sizes far apart (the ``sizes`` group).
+    assert sum(c.startswith("sizes/") for c in CASES) >= 200
     restricting = collections.Counter(
         e["restricting"].get("error", e["restricting"]["kind"]) for e in CASES.values()
     )
@@ -260,6 +262,24 @@ def test_mutated_step_cost_is_caught(op: CekOp, dimension: str):
         getattr(default_cek_machine_cost_model_for_testing(), dimension)[op]
         != table[op]
     )
+
+
+@pytest.mark.parametrize(
+    "fun", [BuiltInFun.DivideInteger, BuiltInFun.QuotientInteger], ids=lambda f: f.name
+)
+def test_mutated_subtracted_sizes_memory_is_caught(fun: BuiltInFun):
+    """A constant memory cost in place of ``subtracted_sizes`` is seen (``sizes`` group)."""
+    base = default_builtin_cost_model_for_testing()
+    memory = dict(base.memory)
+    memory[fun] = ConstantCost(1)
+    costs = dataclasses.replace(base, memory=memory)
+    m = Machine(
+        UNLIMITED,
+        default_cek_machine_cost_model_for_testing(),
+        costs,
+        semantics_variant=NEWEST_SEMANTICS_VARIANT,
+    )
+    assert _first_disagreement(m, "sizes/") is not None
 
 
 def test_mutated_builtin_semantics_is_caught(monkeypatch):

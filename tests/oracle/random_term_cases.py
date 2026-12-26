@@ -31,7 +31,10 @@ or partially. The groups:
   builtin type the caser knows (``defaultCaserBuiltinFor newestPV``), with too
   few, too many and mismatched branches;
 * ``delay-force-error``: ``delay``/``force`` on every kind of value, and
-  ``error`` in function, argument, field and scrutinee position.
+  ``error`` in function, argument, field and scrutinee position;
+* ``sizes``: the integer and bytestring builtins whose costs depend on their
+  argument sizes, on arguments whose sizes differ by many words or bytes (the
+  small draws above leave ``subtracted_sizes`` memory models at their minimum).
 
 The programs are generated once and stored in the golden file (as flat, the
 bytes a script carries on chain, or as text for the few holding BLS12-381
@@ -699,7 +702,85 @@ def _program(t: AST) -> Program:
     return Program(V110, t)
 
 
-#: Group -> (strategy of programs, number of draws).
+# --- argument sizes the costing functions tell apart -------------------------------------
+#
+# The type-directed draws above keep integers and bytestrings small, and every
+# costing function whose memory model is ``subtracted_sizes`` (divideInteger,
+# quotientInteger: ``max minimum (intercept + slope * (x - y))``,
+# PlutusCore/Evaluation/Machine/CostingFun/Core.hs) gives its minimum on small
+# arguments, so a wrong model there went unseen. These draws make the sizes (in
+# 64-bit words for integers, bytes for bytestrings) differ by many words.
+
+big_int = hst.builds(
+    lambda sign, k, low: BuiltinInteger(sign * (2**k + low)),
+    hst.sampled_from([1, -1]),
+    hst.integers(min_value=64, max_value=1300),
+    hst.integers(min_value=0, max_value=2**64),
+)
+nonzero_small = hst.builds(
+    BuiltinInteger, hst.integers(min_value=1, max_value=70) | hst.integers(-70, -1)
+)
+long_bytes = hst.builds(BuiltinByteString, hst.binary(min_size=33, max_size=600))
+SIZED: dict = {}
+for _f in (
+    F.DivideInteger,
+    F.QuotientInteger,
+    F.RemainderInteger,
+    F.ModInteger,
+):
+    SIZED[_f] = hst.one_of(
+        hst.tuples(big_int, nonzero_small),
+        hst.tuples(nonzero_small, big_int),
+        hst.tuples(big_int, big_int),
+    )
+for _f in (
+    F.AddInteger,
+    F.SubtractInteger,
+    F.MultiplyInteger,
+    F.EqualsInteger,
+    F.LessThanInteger,
+    F.LessThanEqualsInteger,
+):
+    SIZED[_f] = hst.one_of(hst.tuples(big_int, small_int), hst.tuples(big_int, big_int))
+SIZED[F.ExpModInteger] = hst.tuples(
+    big_int,
+    hst.builds(BuiltinInteger, hst.integers(min_value=0, max_value=40)),
+    hst.builds(BuiltinInteger, hst.integers(min_value=2**64, max_value=2**900)),
+)
+SIZED[F.ByteStringToInteger] = hst.tuples(boolean, long_bytes)
+SIZED[F.IntegerToByteString] = hst.tuples(
+    boolean,
+    hst.builds(BuiltinInteger, hst.integers(min_value=0, max_value=200)),
+    big_int,
+)
+for _f in (
+    F.ComplementByteString,
+    F.CountSetBits,
+    F.FindFirstSetBit,
+    F.LengthOfByteString,
+):
+    SIZED[_f] = hst.tuples(long_bytes)
+for _f in (F.AppendByteString, F.EqualsByteString, F.LessThanByteString):
+    SIZED[_f] = hst.tuples(long_bytes, hst.one_of(long_bytes, bytestring))
+for _f in (F.AndByteString, F.OrByteString, F.XorByteString):
+    SIZED[_f] = hst.tuples(boolean, long_bytes, hst.one_of(long_bytes, bytestring))
+for _f in (F.ShiftByteString, F.RotateByteString):
+    SIZED[_f] = hst.tuples(
+        long_bytes, hst.builds(BuiltinInteger, hst.integers(-5000, 5000))
+    )
+SIZED[F.ConsByteString] = hst.tuples(small_int, long_bytes)
+SIZED[F.SliceByteString] = hst.tuples(small_int, small_int, long_bytes)
+
+
+@hst.composite
+def sized_term(draw):
+    """A builtin of :data:`SIZED` applied to arguments whose sizes differ widely."""
+    fun = draw(hst.sampled_from(sorted(SIZED, key=lambda f: f.value)))
+    return builtin_app(fun, list(draw(SIZED[fun])), 0)
+
+
+#: Group -> (strategy of programs, number of draws). New groups go at the end, so
+#: the seeds (``SEED + index``) and cases of the earlier ones do not move.
 def groups() -> dict:
     g = {
         "generic": (uplc_program_valid, 500),
@@ -709,6 +790,7 @@ def groups() -> dict:
     }
     for fun in BuiltInFun:
         g[f"builtin-{fun.name}"] = (hst.builds(_program, builtin_term(fun)), 16)
+    g["sizes"] = (hst.builds(_program, sized_term()), 240)
     return g
 
 
