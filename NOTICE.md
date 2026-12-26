@@ -38,10 +38,14 @@ repository come from other projects, under the terms listed here.
   semantics variants A to F). The keys, messages and signatures in
   `tests/oracle/crypto_boundary_cases.py` are taken from, or derived from, the
   conformance corpus's `test-vector-01` cases.
-* `tests/golden/corpus_error_classes.golden.json` and
-  `tests/golden/deep_terms.golden.json` record the plutus 1.71.0.0 `uplc
+* `tests/golden/corpus_error_classes.golden.json`,
+  `tests/golden/deep_terms.golden.json`,
+  `tests/golden/max_budget.golden.json` and
+  `tests/golden/random_terms.golden.json` record the plutus 1.71.0.0 `uplc
   evaluate` error, result and budget for the conformance corpus's failing
-  cases and for the deep programs of `tests/oracle/deep_term_cases.py`.
+  cases, for the deep programs of `tests/oracle/deep_term_cases.py`, for
+  the whole-transaction-budget programs of `tests/oracle/max_budget_cases.py`
+  and for the seeded random terms of `tests/oracle/random_term_cases.py`.
 
 * `tests/plutus_sources/1.71.0.0/plutus-ledger-api/test/Spec/v1-context-data`
   and `ContextDecoding.hs`, the `PlutusLedgerApi.V1` modules `Address.hs`,
@@ -98,6 +102,7 @@ for inclusion in uplc:
 | `tests/test_data_codec.py`, `tests/haskell_data.py`, `tests/data_oracle_cases.py` | #182, `packages/vibe-cardano/tests/plutus/core/test_data_*.py`, `src/vibe/cardano/testing/{haskell_data,plutus_data_oracle}.py@d537438` |
 | `tests/test_flat_hooks.py`, `tests/test_flat_mutations.py` | #183, `packages/vibe-cardano/tests/plutus/core/test_flat_*.py@0bd9fdc` |
 | `tests/test_ledger_api_versions.py`, `tests/test_ledger_api_param_name.py` | #181, `packages/vibe-cardano/tests/plutus/ledger_api/test_{versions,param_name}.py@8ba5575` |
+| the workloads of `tests/oracle/max_budget_cases.py` | m7.5.0, `benchmarks/plutus_feasibility.py@a2216872` |
 
 `uplc/ledger_api/is_data.py`, `uplc/ledger_api/assoc_map.py`,
 `uplc/ledger_api/v1/`, `uplc/ledger_api/v2/` and their tests were written for

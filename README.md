@@ -214,12 +214,46 @@ plutus-ledger-api 1.71.0.0): `toData` bytes for the 174 golden `TxInfo`s and
 `fromBuiltinData` verdicts for 104 V1/V2 cases, all equal to ours. Known differences are in
 `docs/divergences-ledger-api-types.md`.
 
+## The random-term differential
+
+`tests/test_random_term_differential.py` checks the CEK machine against the
+plutus 1.71.0.0 `uplc` on a seeded corpus of random closed terms
+(`tests/oracle/random_term_cases.py`): Hypothesis draws from this package's
+own strategies in `tests/test_roundtrips.py`, plus applications of every
+builtin to arguments of its type (and sometimes of the wrong type, with the
+wrong number of forces, or partially), `case` over `constr` values and over
+builtin constants, `delay`, `force` and `error` in every position, and the
+size-dependent integer and bytestring builtins on arguments of very different
+sizes. For
+each term the golden file `tests/golden/random_terms.golden.json` holds what
+Haskell's `uplc evaluate` gives under builtin semantics variant G and its cost
+model E: in counting mode the result (as flat, so up to alpha-equivalence) or
+the error class, and the exact budget; in restricting mode, at a seeded limit
+below, at or above the cost, the outcome and the remaining budget. The terms
+are stored in the golden file, so the test needs neither the Haskell
+executable nor the same Hypothesis version. To record it again, with the
+oracle sidecar image of vibe-node's `infra/plutus-oracle`:
+```
+PYTHONHASHSEED=0 python tests/oracle/record_random_terms.py write <dir>
+docker run --rm -v <dir>:/w --entrypoint sh <image-id> /w/run.sh /w
+python tests/oracle/record_random_terms.py record <dir> <image-id>
+```
+
 ## Running tests
 
 To run the testsuite of UPLC, use `pytest`. The crypto libraries must load (see
 above); set `PYSECP_SO` if libsecp256k1 is not on the default search path.
 ```
 pytest
+```
+
+`benchmarks/cek_max_budget.py` times the CEK machine on scripts that spend a
+whole transaction's budget (10,000,000,000 CPU, 14,000,000 memory), with the
+iteration counts and budgets recorded from the Haskell `uplc`
+(`tests/golden/max_budget.golden.json`, checked by `tests/test_max_budget.py`).
+It is not part of the test suite:
+```
+python benchmarks/cek_max_budget.py --reps 20
 ```
 
 
