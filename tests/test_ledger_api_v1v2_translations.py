@@ -127,7 +127,7 @@ def test_goldens_exercise_the_v1v2_shapes():
     seen: Counter = Counter()
     for era in INSTANCES:
         for inst in INSTANCES[era]:
-            if inst.tx_info is not None:
+            if inst.version in ("PV1", "PV2"):
                 _classes(inst.tx_info, seen)
     expected = set()
     for mod in (v1, v2):
@@ -143,6 +143,8 @@ def test_goldens_exercise_the_v1v2_shapes():
         "v1.ScriptContext",
         "v2.ScriptContext",
         "v1.RedeemerHash",
+        # V3 only (the V3 fee, withdrawals and deposits).
+        "v1.Lovelace",
     }
     missing = sorted(expected - set(seen) - not_in_goldens)
     assert missing == []

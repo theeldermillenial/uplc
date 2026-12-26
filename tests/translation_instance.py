@@ -1,4 +1,4 @@
-"""Read cardano-ledger's ``translations.cbor`` goldens into ``uplc.ledger_api`` V1/V2 types.
+"""Read cardano-ledger's ``translations.cbor`` goldens into ``uplc.ledger_api`` V1/V2/V3 types.
 
 The goldens (``eras/{babbage,conway}/impl/golden/translations.cbor`` of
 cardano-ledger at ``8af7a3a``, copied under ``tests/cardano_ledger_sources/``)
@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Callable, List, Optional, Tuple
 
 from uplc.data_codec import decode_data_at
-from uplc.ledger_api import v1, v2
+from uplc.ledger_api import ratio, v1, v2, v3
 from uplc.ledger_api.assoc_map import Map
 
 HERE = Path(__file__).resolve().parent
@@ -387,6 +387,216 @@ def tx_info_v2(r: _R) -> v2.TxInfo:
     )
 
 
+# --- the V3 types ------------------------------------------------------------------
+#
+# Generic ``Serialise`` of the PlutusLedgerApi.V3 types (the ``instance
+# Cborg.Serialise PV3.*`` lines of TranslationInstance.hs). Every
+# constructor index is the declaration order in V3/Contexts.hs, which for
+# these types equals the ``makeIsDataSchemaIndexed`` index. Newtypes
+# (``Lovelace``, ``MintValue``, the V3 ``TxId``, the committee and DRep
+# credentials, ``ChangedParameters``, ``BuiltinData``) are generic
+# one-field constructors too: ``[2, 0, payload]``.
+
+
+def lovelace(r: _R) -> v1.Lovelace:
+    r.con({0: 1})
+    return v1.Lovelace(r.integer())
+
+
+def tx_id_v3(r: _R) -> v3.TxId:
+    return v3.TxId(_newtype_bytes(r))
+
+
+def tx_out_ref_v3(r: _R) -> v3.TxOutRef:
+    r.con({0: 2})
+    return v3.TxOutRef(tx_id_v3(r), r.integer())
+
+
+def tx_in_info_v3(r: _R) -> v3.TxInInfo:
+    r.con({0: 2})
+    return v3.TxInInfo(tx_out_ref_v3(r), tx_out_v2(r))
+
+
+def mint_value(r: _R) -> v3.MintValue:
+    r.con({0: 1})
+
+    def cs(rr: _R) -> v1.CurrencySymbol:
+        return v1.CurrencySymbol(_newtype_bytes(rr))
+
+    def tn(rr: _R) -> v1.TokenName:
+        return v1.TokenName(_newtype_bytes(rr))
+
+    return v3.MintValue(
+        assoc_map(r, cs, lambda rr: assoc_map(rr, tn, lambda r3: r3.integer()))
+    )
+
+
+def rational(r: _R) -> ratio.Rational:
+    r.con({0: 2})
+    return ratio.Rational(r.integer(), r.integer())
+
+
+def _cred_newtype(r: _R, t):
+    r.con({0: 1})
+    return t(credential(r))
+
+
+def cold(r: _R) -> v3.ColdCommitteeCredential:
+    return _cred_newtype(r, v3.ColdCommitteeCredential)
+
+
+def hot(r: _R) -> v3.HotCommitteeCredential:
+    return _cred_newtype(r, v3.HotCommitteeCredential)
+
+
+def drep_credential(r: _R) -> v3.DRepCredential:
+    return _cred_newtype(r, v3.DRepCredential)
+
+
+def drep(r: _R) -> v3.DRep:
+    i = r.con({0: 1, 1: 0, 2: 0})
+    if i == 0:
+        return v3.DRepWithCredential(drep_credential(r))
+    return v3.DRepAlwaysAbstain() if i == 1 else v3.DRepAlwaysNoConfidence()
+
+
+def delegatee(r: _R) -> v3.Delegatee:
+    i = r.con({0: 1, 1: 1, 2: 2})
+    if i == 0:
+        return v3.DelegStake(pub_key_hash(r))
+    if i == 1:
+        return v3.DelegVote(drep(r))
+    return v3.DelegStakeVote(pub_key_hash(r), drep(r))
+
+
+def tx_cert(r: _R) -> v3.TxCert:
+    i = r.con({0: 2, 1: 2, 2: 2, 3: 3, 4: 2, 5: 1, 6: 2, 7: 2, 8: 2, 9: 2, 10: 1})
+    if i == 0:
+        return v3.TxCertRegStaking(credential(r), r.maybe(lovelace))
+    if i == 1:
+        return v3.TxCertUnRegStaking(credential(r), r.maybe(lovelace))
+    if i == 2:
+        return v3.TxCertDelegStaking(credential(r), delegatee(r))
+    if i == 3:
+        return v3.TxCertRegDeleg(credential(r), delegatee(r), lovelace(r))
+    if i == 4:
+        return v3.TxCertRegDRep(drep_credential(r), lovelace(r))
+    if i == 5:
+        return v3.TxCertUpdateDRep(drep_credential(r))
+    if i == 6:
+        return v3.TxCertUnRegDRep(drep_credential(r), lovelace(r))
+    if i == 7:
+        return v3.TxCertPoolRegister(pub_key_hash(r), pub_key_hash(r))
+    if i == 8:
+        return v3.TxCertPoolRetire(pub_key_hash(r), r.integer())
+    if i == 9:
+        return v3.TxCertAuthHotCommittee(cold(r), hot(r))
+    return v3.TxCertResignColdCommittee(cold(r))
+
+
+def voter(r: _R) -> v3.Voter:
+    i = r.con({0: 1, 1: 1, 2: 1})
+    if i == 0:
+        return v3.CommitteeVoter(hot(r))
+    if i == 1:
+        return v3.DRepVoter(drep_credential(r))
+    return v3.StakePoolVoter(pub_key_hash(r))
+
+
+def vote(r: _R) -> v3.Vote:
+    i = r.con({0: 0, 1: 0, 2: 0})
+    return (v3.VoteNo(), v3.VoteYes(), v3.Abstain())[i]
+
+
+def gov_action_id(r: _R) -> v3.GovernanceActionId:
+    r.con({0: 2})
+    return v3.GovernanceActionId(tx_id_v3(r), r.integer())
+
+
+def constitution(r: _R) -> v3.Constitution:
+    r.con({0: 1})
+    return v3.Constitution(r.maybe(script_hash))
+
+
+def protocol_version(r: _R) -> v3.ProtocolVersion:
+    r.con({0: 2})
+    return v3.ProtocolVersion(r.integer(), r.integer())
+
+
+def changed_parameters(r: _R) -> v3.ChangedParameters:
+    r.con({0: 1})  # newtype ChangedParameters
+    r.con({0: 1})  # data BuiltinData = BuiltinData Data (generic instance)
+    return v3.ChangedParameters(r.data())
+
+
+def governance_action(r: _R) -> v3.GovernanceAction:
+    i = r.con({0: 3, 1: 2, 2: 2, 3: 1, 4: 4, 5: 2, 6: 0})
+    if i == 0:
+        return v3.ParameterChange(
+            r.maybe(gov_action_id), changed_parameters(r), r.maybe(script_hash)
+        )
+    if i == 1:
+        return v3.HardForkInitiation(r.maybe(gov_action_id), protocol_version(r))
+    if i == 2:
+        return v3.TreasuryWithdrawals(
+            assoc_map(r, credential, lovelace), r.maybe(script_hash)
+        )
+    if i == 3:
+        return v3.NoConfidence(r.maybe(gov_action_id))
+    if i == 4:
+        return v3.UpdateCommittee(
+            r.maybe(gov_action_id),
+            r.seq(cold),
+            assoc_map(r, cold, lambda rr: rr.integer()),
+            rational(r),
+        )
+    if i == 5:
+        return v3.NewConstitution(r.maybe(gov_action_id), constitution(r))
+    return v3.InfoAction()
+
+
+def proposal_procedure(r: _R) -> v3.ProposalProcedure:
+    r.con({0: 3})
+    return v3.ProposalProcedure(lovelace(r), credential(r), governance_action(r))
+
+
+def script_purpose_v3(r: _R) -> v3.ScriptPurpose:
+    i = r.con({0: 1, 1: 1, 2: 1, 3: 2, 4: 1, 5: 2})
+    if i == 0:
+        return v3.Minting(v1.CurrencySymbol(_newtype_bytes(r)))
+    if i == 1:
+        return v3.Spending(tx_out_ref_v3(r))
+    if i == 2:
+        return v3.Rewarding(credential(r))
+    if i == 3:
+        return v3.Certifying(r.integer(), tx_cert(r))
+    if i == 4:
+        return v3.Voting(voter(r))
+    return v3.Proposing(r.integer(), proposal_procedure(r))
+
+
+def tx_info_v3(r: _R) -> v3.TxInfo:
+    r.con({0: 16})
+    return v3.TxInfo(
+        r.seq(tx_in_info_v3),
+        r.seq(tx_in_info_v3),
+        r.seq(tx_out_v2),
+        lovelace(r),
+        mint_value(r),
+        r.seq(tx_cert),
+        assoc_map(r, credential, lovelace),
+        interval(r),
+        r.seq(pub_key_hash),
+        assoc_map(r, script_purpose_v3, lambda rr: v1.Redeemer(rr.data())),
+        assoc_map(r, datum_hash, lambda rr: v1.Datum(rr.data())),
+        tx_id_v3(r),
+        assoc_map(r, voter, lambda rr: assoc_map(rr, gov_action_id, vote)),
+        r.seq(proposal_procedure),
+        r.maybe(lovelace),
+        r.maybe(lovelace),
+    )
+
+
 # --- the golden files --------------------------------------------------------------
 
 #: ``data VersionedTxInfo = TxInfoPV1 | TxInfoPV2 | TxInfoPV3 | TxInfoPV4``
@@ -401,12 +611,12 @@ class Instance:
     version: str
     #: The ``tiResult`` bytes (``Serialise VersionedTxInfo``), the oracle request.
     result_bytes: bytes
-    #: The decoded ``TxInfo``; ``None`` for PV3/PV4 (M7.5.9b).
+    #: The decoded ``TxInfo``; ``None`` for PV4 (PlutusV4 is not ported).
     tx_info: object
 
 
 def read_golden(era: str) -> List[Instance]:
-    """Every ``TranslationInstance`` of ``era``'s golden; V1/V2 results decoded strictly."""
+    """Every ``TranslationInstance`` of ``era``'s golden; V1/V2/V3 results decoded strictly."""
     buf = GOLDENS[era].read_bytes()
     r = _R(buf)
     n = r.list_len()
@@ -423,6 +633,8 @@ def read_golden(era: str) -> List[Instance]:
             info: object = tx_info_v1(r)
         elif v == 1:
             info = tx_info_v2(r)
+        elif v == 2:
+            info = tx_info_v3(r)
         else:
             info = None
             r.skip()
