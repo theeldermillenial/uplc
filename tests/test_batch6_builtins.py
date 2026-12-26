@@ -99,6 +99,28 @@ def _norm(s: str) -> str:
     return re.sub(r"\s+", "", s)
 
 
+_FAILING = sorted(n for n, c in GOLDEN.items() if c["result"] == "evaluation failure")
+
+
+@pytest.mark.parametrize("name", _FAILING)
+def test_batch6_error_text_against_haskell(name: str) -> None:
+    """The error text is Haskell's (``show`` of the ``CekEvaluationException``).
+
+    The golden kept the start of ``uplc evaluate``'s stderr after its first
+    line, with line breaks joined; compared with whitespace collapsed,
+    ``uplc.pretty.errors`` must give the same text (the layout itself is
+    checked in test_cek_error_show.py).
+    """
+    from uplc.pretty.errors import show_cek_exception
+    from uplc.pretty.readable import UNIQUES
+
+    case = GOLDEN[name]
+    res = _evaluate(parse(case["program"]))
+    shown = show_cek_exception(res.result, UNIQUES).split("\n", 1)[1]
+    expected = " ".join(case["haskell_error"].split())
+    assert " ".join(shown.split()).startswith(expected)
+
+
 @pytest.mark.parametrize("name", sorted(GOLDEN))
 def test_batch6_against_haskell(name: str) -> None:
     case = GOLDEN[name]

@@ -25,7 +25,8 @@ from .machine import Machine
 from .semantics import BuiltinCaser, BuiltinSemanticsVariant, DEFAULT_SEMANTICS_VARIANT
 from .ast import AST, UPLCDialect, Program, plutus_cbor_dumps, PlutusByteString, Apply
 from .flat_encoder import FlatEncodingVisitor, encode_program, encode_term
-from .flat_decoder import FlatDecodeError, UplcDeserializer, decode_program
+from .flat_decoder import FlatDecodeError  # noqa: F401 (kept importable from here)
+from .flat_decoder import UplcDeserializer, decode_program
 from .transformer.debrujin_variables import DeBrujinVariableTransformer
 from .transformer.undebrujin_variables import UnDeBrujinVariableTransformer
 from .transformer.unique_variables import UniqueVariableTransformer
@@ -45,36 +46,24 @@ def flatten(x: Program) -> bytes:
     return cbor2.dumps(encode_program(x))
 
 
-class ScriptDecodeError(ValueError):
-    """``deserialiseScript`` failed (a phase-1 failure in the ledger).
-
-    Haskell: ``PlutusLedgerApi.Common.SerialisedScript.ScriptDecodeError``;
-    ``kind`` is the constructor (``CBORDeserialiseError``, ``RemainderError``
-    or ``LedgerLanguageNotAvailableError``).
-    """
-
-    def __init__(self, kind: str, message: str):
-        self.kind = kind
-        super().__init__(f"{kind}: {message}")
+from .ledger_api.serialised_script import (  # noqa: E402
+    CBORDeserialiseError,
+    RemainderError,
+    ScriptDecodeError,  # noqa: F401 (re-exported: uplc.tools.ScriptDecodeError)
+    deserialise_script as _deserialise_script_ll,
+    read_deserialise_failure_info as _failure_info,
+)
 
 
 def _unwrap_script_bytes(x_cbor: bytes):
-    """The CBOR bytestring holding the flat program, and the bytes after it.
+    """The CBOR bytestring holding the flat program, and the bytes after it."""
+    from .ledger_api.serialised_script import _CborFailure, _cbor_bytes
 
-    ``decodeViaFlatWith`` reads one CBOR bytestring with cborg's (non-canonical)
-    decoder; ``deserialiseFromBytes`` returns what follows it.
-    """
-    reader = cbor2.CBORTokenReader(
-        x_cbor, allow_indefinite=True, allow_non_preferred=True
-    )
-    token = reader.peek_token()
-    if token.major_type != 2:
-        raise ScriptDecodeError(
-            "CBORDeserialiseError", "expected a bytestring holding the script"
-        )
-    start, end = reader.skip_item()
-    flat = cbor2.loads(x_cbor[start:end])
-    return flat, x_cbor[end:]
+    try:
+        flat, _end, rest = _cbor_bytes(x_cbor)
+    except _CborFailure as f:
+        raise CBORDeserialiseError(_failure_info(f.offset, f.message)) from None
+    return flat, rest
 
 
 def unflatten(
@@ -121,18 +110,13 @@ def unflatten(
         if strict:
             flat, rest = _unwrap_script_bytes(x_cbor)
             if rest:
-                raise ScriptDecodeError(
-                    "RemainderError",
-                    f"{len(rest)} bytes after the CBOR-wrapped script",
-                )
+                raise RemainderError(rest)
         else:
             flat = cbor2.loads(x_cbor)
     except cbor2.CBORError as e:
-        raise ScriptDecodeError("CBORDeserialiseError", str(e)) from None
+        raise CBORDeserialiseError(_failure_info(0, str(e))) from None
     if not isinstance(flat, bytes):
-        raise ScriptDecodeError(
-            "CBORDeserialiseError", "expected a bytestring holding the script"
-        )
+        raise CBORDeserialiseError(_failure_info(0, "expected bytes"))
     program = decode_program(flat, allow_trailing=not strict)
     if check_builtins:
         from .transformer.builtin_version_enforcer import BuiltinVersionEnforcer
@@ -142,67 +126,8 @@ def unflatten(
 
 
 def _deserialise_script(x_cbor: bytes, ledger_language, protocol_version: int):
-    """``deserialiseScript ll pv`` (PlutusLedgerApi.Common.SerialisedScript), un-de-Bruijned."""
-    from .ledger_api import versions as v
-    from .universe import default_uni_size, pretty_uni
-
-    ll = v.PlutusLedgerLanguage(ledger_language)
-    pv = protocol_version
-    intro = v.ledger_language_introduced_in(ll)
-    if not intro <= pv:
-        raise ScriptDecodeError(
-            "LedgerLanguageNotAvailableError",
-            f"{ll.name} is introduced in protocol version {intro}, "
-            f"the current protocol version is {pv}",
-        )
-    available = v.builtins_available_in(ll, pv)
-    bounds = v.max_bounds_by_pv(pv)
-
-    def check_constant(uni):
-        if default_uni_size(uni) <= bounds.header:
-            return None
-        return (
-            f"Constant of type {pretty_uni(uni)} is not available in "
-            f"protocol version {pv}"
-        )
-
-    def check_builtin(fun):
-        name = v.haskell_builtin_name(fun)
-        if name in available:
-            return None
-        return (
-            f"Builtin function {name} is not available in language {ll.name} "
-            f"at and protocol version {pv}"
-        )
-
-    def check_constr(n):
-        if n <= bounds.constr:
-            return None
-        return f"constr with {n} fields is not available in protocol version {pv}"
-
-    try:
-        flat, rest = _unwrap_script_bytes(x_cbor)
-        program = decode_program(
-            flat,
-            check_constant=check_constant,
-            check_builtin=check_builtin,
-            check_constr=check_constr,
-            allow_free=True,
-        )
-    except ScriptDecodeError:
-        raise
-    except (FlatDecodeError, cbor2.CBORError) as e:
-        raise ScriptDecodeError("CBORDeserialiseError", str(e)) from None
-    if rest and ll not in (
-        v.PlutusLedgerLanguage.PlutusV1,
-        v.PlutusLedgerLanguage.PlutusV2,
-    ):
-        raise ScriptDecodeError(
-            "RemainderError",
-            f"Script was successfully deserialised, but {len(rest)} more bytes "
-            f"were encountered after the script's position.",
-        )
-    return program
+    """``deserialiseScript ll pv`` (:mod:`uplc.ledger_api.serialised_script`), the program."""
+    return _deserialise_script_ll(ledger_language, protocol_version, x_cbor).program
 
 
 def parse(s: str, filename=None):

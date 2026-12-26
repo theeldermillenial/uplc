@@ -43,6 +43,7 @@ from pathlib import Path
 import cbor2
 import pytest
 
+from uplc.alpha_eq import eq_program
 from uplc.ast import Program
 from uplc.cost_model import (
     Budget,
@@ -106,16 +107,6 @@ def _normalize(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def _de_bruijn_text(program: Program) -> str:
-    """The program with de Bruijn indices and blank binders: alpha-equivalence."""
-    text = dumps(DeBrujinVariableTransformer().visit(program))
-    return _normalize(re.sub(r"\(lam\s+\S+", "(lam _", text))
-
-
-def _alpha_equivalent(a: Program, b: Program) -> bool:
-    return _de_bruijn_text(a) == _de_bruijn_text(b)
-
-
 #: The Haskell runner evaluates in ``counting`` mode, with no budget limit
 #: (PlutusConformance/CekEvaluator.hs:60); this budget is never exhausted.
 UNLIMITED_BUDGET = Budget(cpu=1 << 256, memory=1 << 256)
@@ -167,11 +158,10 @@ def test_eval(case: Path):
         return
     assert expected != EVALUATION_FAILURE, "Haskell fails this evaluation, uplc did not"
     actual = Program(program.version, result)
-    if _normalize(dumps(actual)) == _normalize(expected):
-        return
-    # The machine returns closures with their environment; Haskell discharges
-    # it into the term. ``dumps`` discharges, so compare the printed result.
-    assert _alpha_equivalent(parse(dumps(actual)), parse(expected)), (
+    # compareAlphaEq (PlutusConformance/Common.hs): the result program ``==``
+    # the expected one, which is alpha-equivalence (eqTermM). A closure that
+    # still carries its environment is discharged first, as Haskell's is.
+    assert eq_program(actual, parse(expected)), (
         f"result mismatch\n  expected: {_normalize(expected)}\n"
         f"  actual:   {_normalize(dumps(actual))}"
     )
@@ -208,7 +198,7 @@ def test_flat(case: Path):
             _decode_flat(raw)
         return
     program = _decode_flat(raw)
-    assert _alpha_equivalent(program, parse(_read(case, ".uplc")))
+    assert eq_program(program, parse(_read(case, ".uplc")))
     assert cbor2.loads(flatten(program)) == raw
 
 
@@ -224,5 +214,5 @@ FLAT_OUTPUT_CASES = [
 def test_flat_expected(case: Path):
     raw = (case / f"{case.name}.flat.expected").read_bytes()
     program = _decode_flat(raw)
-    assert _alpha_equivalent(program, parse(_read(case, ".uplc.expected")))
+    assert eq_program(program, parse(_read(case, ".uplc.expected")))
     assert cbor2.loads(flatten(program)) == raw

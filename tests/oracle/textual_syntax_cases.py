@@ -29,6 +29,28 @@ REJECTED = {
     "list_trailing_comma": "(program 1.0.0 (con (list integer) [1, 2,]))",
     "data_list_trailing_comma": "(program 1.0.0 (con data (List [I 1, ])))",
     "data_constr_trailing_comma": "(program 1.0.0 (con data (Constr 0 [I 1, ])))",
+    # A constant value that does not fit its type (``constantOf``), and a
+    # constr tag that is not a ``Lex.decimal`` (constrTerm,
+    # UntypedPlutusCore/Parser.hs). uplc used ``assert`` for these, which
+    # ``python -O`` removes.
+    "integer_value_bool": "(program 1.0.0 (con integer True))",
+    "bool_value_integer": "(program 1.0.0 (con bool 1))",
+    "unit_value_integer": "(program 1.0.0 (con unit 1))",
+    "bytestring_value_integer": "(program 1.0.0 (con bytestring 1))",
+    "string_value_integer": "(program 1.0.0 (con string 1))",
+    "list_value_integer": "(program 1.0.0 (con (list integer) 1))",
+    "array_value_integer": "(program 1.1.0 (con (array integer) 1))",
+    "bls12_381_g1_value_integer": "(program 1.0.0 (con bls12_381_G1_element 1))",
+    "bls12_381_g2_value_integer": "(program 1.0.0 (con bls12_381_G2_element 1))",
+    "data_map_without_pairs": "(program 1.0.0 (con data (Map [I 1])))",
+    "constr_tag_bool": "(program 1.1.0 (constr True))",
+    "constr_tag_bytestring": "(program 1.1.0 (constr #00))",
+    "constr_tag_plus_sign": "(program 1.1.0 (constr +1))",
+    # Lex.decimal reads ASCII digits only; Python's \d matches any Unicode digit.
+    "integer_unicode_digit": "(program 1.0.0 (con integer \u0663))",
+    "constr_tag_unicode_digit": "(program 1.1.0 (constr \u0663))",
+    "version_unicode_digit": "(program \u0661.0.0 (con integer 1))",
+    "bytestring_unicode_digit": "(program 1.0.0 (con bytestring #\u0661\u0661))",
 }
 
 #: name -> program text. Haskell's parser accepts every one of these.
@@ -43,4 +65,5 @@ ACCEPTED = {
     "nested": "(program 1.0.0 (con (list (pair integer (list data))) [(1, [I 1, Constr 0 [Map [(I 1, B #)]]])]))",
     "list_of_pairs": "(program 1.0.0 (con (list (pair integer integer)) [(1, 2), (3, 4)]))",
     "array_of_lists": "(program 1.1.0 (con (array (list integer)) [[1], [], [2, 3]]))",
+    "constr_with_fields": "(program 1.1.0 (constr 1 (con integer 2) (con unit ())))",
 }

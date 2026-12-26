@@ -24,11 +24,47 @@
    "program": "(program 1.1.0 (con (array (list integer)) [[1], [], [2, 3]]))",
    "uplc_dumps": "(program 1.1.0 (con (array (list integer)) [[1], [], [2, 3]]))"
   },
+  "array_value_integer": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.1.0 (con (array integer) 1))"
+  },
   "array_without_commas": {
    "haskell": {
     "accepted": false
    },
    "program": "(program 1.1.0 (con (array integer) [1 2]))"
+  },
+  "bls12_381_g1_value_integer": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con bls12_381_G1_element 1))"
+  },
+  "bls12_381_g2_value_integer": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con bls12_381_G2_element 1))"
+  },
+  "bool_value_integer": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con bool 1))"
+  },
+  "bytestring_unicode_digit": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con bytestring #\u0661\u0661))"
+  },
+  "bytestring_value_integer": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con bytestring 1))"
   },
   "caret_array_type": {
    "haskell": {
@@ -59,6 +95,42 @@
     "accepted": false
    },
    "program": "(program 1.0.0 (con pair<integer, bool> [1, True]))"
+  },
+  "constr_tag_bool": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.1.0 (constr True))"
+  },
+  "constr_tag_bytestring": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.1.0 (constr #00))"
+  },
+  "constr_tag_plus_sign": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.1.0 (constr +1))"
+  },
+  "constr_tag_unicode_digit": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.1.0 (constr \u0663))"
+  },
+  "constr_with_fields": {
+   "haskell": {
+    "accepted": true,
+    "print": "(program 1.1.0 (constr 1 (con integer 2) (con unit ())))"
+   },
+   "haskell_of_uplc_dumps": {
+    "accepted": true,
+    "print": "(program 1.1.0 (constr 1 (con integer 2) (con unit ())))"
+   },
+   "program": "(program 1.1.0 (constr 1 (con integer 2) (con unit ())))",
+   "uplc_dumps": "(program 1.1.0 (constr 1 (con integer 2) (con unit ())))"
   },
   "data": {
    "haskell": {
@@ -95,6 +167,24 @@
     "accepted": false
    },
    "program": "(program 1.0.0 (con data (List [I 1, ])))"
+  },
+  "data_map_without_pairs": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con data (Map [I 1])))"
+  },
+  "integer_unicode_digit": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con integer \u0663))"
+  },
+  "integer_value_bool": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con integer True))"
   },
   "list": {
    "haskell": {
@@ -162,6 +252,12 @@
    },
    "program": "(program 1.0.0 (con (list integer) [1, 2,]))"
   },
+  "list_value_integer": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con (list integer) 1))"
+  },
   "list_without_commas": {
    "haskell": {
     "accepted": false
@@ -203,6 +299,24 @@
     "accepted": false
    },
    "program": "(program 1.0.0 (con (pair integer bool) [1, True]))"
+  },
+  "string_value_integer": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con string 1))"
+  },
+  "unit_value_integer": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program 1.0.0 (con unit 1))"
+  },
+  "version_unicode_digit": {
+   "haskell": {
+    "accepted": false
+   },
+   "program": "(program \u0661.0.0 (con integer 1))"
   }
  },
  "uplc": "plutus 1.71.0.0 uplc print"

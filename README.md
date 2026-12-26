@@ -121,6 +121,21 @@ result = eval(
 Without these arguments `eval` uses variant C with the bundled PlutusV3 network
 configuration.
 
+The ledger's own entry points (plutus-ledger-api 1.71.0.0) are ported too:
+`uplc.ledger_api.serialised_script.deserialise_script` (`deserialiseScript`,
+raising the four `ScriptDecodeError` constructors),
+`uplc.ledger_api.evaluation_context.mk_evaluation_context` (`mkEvaluationContext`)
+and `uplc.ledger_api.eval.evaluate_script_restricting` / `evaluate_script_counting`.
+They return `(logs, budget-or-EvaluationError)`; `str()` of an `EvaluationError`
+is Haskell's `show`, the text a node puts into a `PlutusFailure`.
+
+These entry points are the only ones that promise the ledger's behaviour. The
+`eval` example above, `unflatten` without a ledger language and the command
+line are general tooling, and they are stricter or looser than Haskell in
+places. [`docs/divergences.md`](docs/divergences.md) lists every known
+difference from plutus 1.71.0.0, and for each one whether the ledger path can
+reach it. A node must call only the ledger entry points.
+
 Costing follows plutus-core 1.71.0.0: argument sizes are the `memoryUsage`
 streams of `ExMemoryUsage` (pairs measure `maxBound`, values that are not
 constants measure 1), costing functions use saturating `SatInt` arithmetic
@@ -158,9 +173,46 @@ of becoming a script failure. A builtin's arguments are unlifted left to right
 before it is costed, as in Haskell: the first argument of the wrong type is a
 structural `UnliftingMachineError`, the first one out of the bounds of its
 Haskell type (`Int`, `Word8`, `Word64`) an operational `CekEvaluationFailure`. A program with a
-free variable fails with `FreeVariableError` before evaluation (the ledger's
-scope check), with zero cost. The result term is discharged when
+free variable anywhere in it fails with `FreeVariableError` before evaluation,
+with zero cost. That is what the `uplc` executable's `deBruijnTerm` does for a
+named program. The ledger's `checkScope` is narrower (it does not look into
+`constr` fields or `case` branches); `uplc.ledger_api.eval` follows it. The result term is discharged when
 `result` is first read; `value` holds the machine value.
+
+### Script-context types (plutus-ledger-api V1 and V2)
+
+`uplc.ledger_api.v1` and `uplc.ledger_api.v2` port the types of
+`PlutusLedgerApi.V1` and `PlutusLedgerApi.V2` (plutus-ledger-api 1.71.0.0):
+`TxInfo`, `ScriptContext`, `ScriptPurpose`, `TxInInfo`, `TxOut`, `TxOutRef`,
+`TxId`, `Address`, `Credential`, `StakingCredential`, `Value`,
+`CurrencySymbol`, `TokenName`, `Interval`, `POSIXTime`, `DCert`,
+`OutputDatum`, the hash newtypes, `Datum` and `Redeemer`, with
+`PlutusTx.AssocMap.Map` as `uplc.ledger_api.assoc_map.Map`. Each has
+`to_data()` (`toBuiltinData`) returning uplc's `PlutusData`, and
+`from_data(d)` (`fromBuiltinData`) returning the value or `None` for
+`Nothing`. The constructor indices are the ones in the Haskell
+`makeIsData*Indexed` splices, and `from_data` is as lenient as the
+TH-derived Haskell instance (a constructor with extra trailing fields still
+parses). The ledger's translation into these types (cardano-ledger's
+`Cardano.Ledger.*.TxInfo`) is not part of uplc.
+
+```python
+from uplc.data_codec import decode_data, encode_data
+from uplc.ledger_api import v1, v2
+
+ctx = v1.ScriptContext.from_data(decode_data(raw))   # None if it is not a V1 context
+assert v2.ScriptContext.from_data(ctx.to_data()) is None
+script_arg = encode_data(ctx.to_data())
+```
+
+The evidence: plutus's own `ContextDecoding` test data, every V1/V2 `TxInfo`
+in cardano-ledger's Babbage and Conway `translations.cbor` goldens, and the
+splices re-read from the plutus sources (`tests/test_ledger_api_v1v2_*.py`).
+Haskell's own answers are recorded from vibe-node's ledger oracle
+(`tests/oracle/record_ledger_api_v1v2.py`, cardano-node 11.2.4's
+plutus-ledger-api 1.71.0.0): `toData` bytes for the 174 golden `TxInfo`s and
+`fromBuiltinData` verdicts for 104 V1/V2 cases, all equal to ours. Known differences are in
+`docs/divergences-ledger-api-types.md`.
 
 ## Running tests
 
