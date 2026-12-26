@@ -39,11 +39,13 @@ repository come from other projects, under the terms listed here.
   `tests/oracle/crypto_boundary_cases.py` are taken from, or derived from, the
   conformance corpus's `test-vector-01` cases.
 * `tests/golden/corpus_error_classes.golden.json`,
-  `tests/golden/deep_terms.golden.json` and
-  `tests/golden/max_budget.golden.json` record the plutus 1.71.0.0 `uplc
+  `tests/golden/deep_terms.golden.json`,
+  `tests/golden/max_budget.golden.json` and
+  `tests/golden/random_terms.golden.json` record the plutus 1.71.0.0 `uplc
   evaluate` error, result and budget for the conformance corpus's failing
-  cases, for the deep programs of `tests/oracle/deep_term_cases.py` and for
-  the whole-transaction-budget programs of `tests/oracle/max_budget_cases.py`.
+  cases, for the deep programs of `tests/oracle/deep_term_cases.py`, for
+  the whole-transaction-budget programs of `tests/oracle/max_budget_cases.py`
+  and for the seeded random terms of `tests/oracle/random_term_cases.py`.
 
 * `tests/plutus_sources/1.71.0.0/plutus-ledger-api/test/Spec/v1-context-data`
   and `ContextDecoding.hs`, the `PlutusLedgerApi.V1` modules `Address.hs`,
