@@ -26,9 +26,13 @@ iohk-nix ``cea7b9b1``, whose ``overlays/crypto`` builds these):
   whose ``secp256k1_schnorrsig_verify`` takes a message length (an older
   library would be called with the wrong arguments).
   ``install_secp256k1.sh`` builds the pinned version.
-* **libblst 0.3.15** (supranational/blst ``v0.3.15``). uplc uses ``pyblst``,
-  which compiles in its own copy of blst (``pyblst`` 0.3.14 bundles the
-  ``blst`` crate 0.3.16).
+* **libblst 0.3.15** (supranational/blst ``v0.3.15``, commit
+  ``6d960cd05d6fe2b5bc9ba161edf0c1a131b87c4c``, built with
+  ``-D__BLST_PORTABLE__``). uplc uses ``pyblst``, which compiles in its own
+  copy of blst: uplc pins the theeldermillenial/pyblst fork, built from that
+  commit in portable mode (PyPI's pyblst compiles in the ``blst`` crate
+  0.3.16). The fork reports its blst as ``pyblst.BLST_VERSION``, exposed here
+  as :data:`BLST_VERSION`.
 * **libsodium** (input-output-hk/libsodium ``dbb48cce``), for Ed25519. uplc
   uses PyNaCl's bundled libsodium; it is a plain import in :mod:`uplc.ast`.
 
@@ -53,6 +57,7 @@ __all__ = [
     "CryptoDisabledError",
     "CryptoLibraryError",
     "OPT_OUT_ENV",
+    "BLST_VERSION",
     "SECP256K1_PATH",
     "extrakeys",
     "pyblst",
@@ -194,6 +199,10 @@ schnorrsig: typing.Any
 pyblst: typing.Any
 #: Path of the loaded libsecp256k1 shared library (None under the opt-out).
 SECP256K1_PATH: typing.Optional[str] = None
+#: The blst release pyblst compiled in, as the pyblst fork reports it ("0.3.15"
+#: for the pinned build); None under the opt-out or for a pyblst that does not
+#: report it (PyPI's).
+BLST_VERSION: typing.Optional[str] = None
 
 if CRYPTO_DISABLED:
     # A -with-crypto build links none of the libraries; neither does this.
@@ -210,6 +219,7 @@ if CRYPTO_DISABLED:
 else:
     pysecp256k1, extrakeys, schnorrsig, SECP256K1_PATH = _load_secp256k1()
     pyblst = _load_blst()
+    BLST_VERSION = getattr(pyblst, "BLST_VERSION", None)
 
 
 def require_secp256k1(op: str) -> None:

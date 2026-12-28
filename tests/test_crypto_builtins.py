@@ -92,6 +92,14 @@ def test_crypto_is_enabled_in_this_process() -> None:
     assert crypto_libs.SECP256K1_PATH
 
 
+def test_pyblst_is_the_blst_0_3_15_build() -> None:
+    """pyblst compiles in the blst cardano-node 11.2.4 links: v0.3.15, commit
+    6d960cd0 (cardano-node 11.2.4 flake.lock, root iohkNix -> iohkNix_2 ->
+    blst_2), as the pinned pyblst fork build reports."""
+    assert crypto_libs.BLST_VERSION == "0.3.15"
+    assert crypto_libs.pyblst.BLST_COMMIT == "6d960cd05d6fe2b5bc9ba161edf0c1a131b87c4c"
+
+
 # --- fail-fast loading, in subprocesses -------------------------------------------
 
 
