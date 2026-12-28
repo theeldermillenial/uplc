@@ -37,7 +37,7 @@ dependencies = [
     "regex>=2025.9.18",
     "pynacl>=1.6.0",
     "bitarray>=3.7.2",
-    "pyblst>=0.3.14",
+    "pyblst==0.3.15+blst.0.3.15",
 ]
 
 [project.urls]
@@ -64,6 +64,13 @@ dev = [
 # Upstream PyPI cbor2 lacks those APIs, so the index is explicit: it serves
 # cbor2 only and nothing falls back to PyPI's cbor2.
 cbor2 = { index = "cbor2-fork" }
+# pyblst fork built against blst v0.3.15 (commit 6d960cd0), the blst
+# cardano-node 11.2.4 links (iohk-nix cea7b9b1, overlays/crypto/libblst.nix),
+# with blst_p{1,2}_deserialize bound (theeldermillenial/pyblst#1). PyPI's
+# pyblst compiles in blst 0.3.16. The local version label in the requirement
+# above matches only this build, so an install that cannot use this source
+# fails instead of picking PyPI's pyblst.
+pyblst = { git = "https://github.com/theeldermillenial/pyblst", rev = "517c595c2bae6826184f4e04205f5ea903333e06" }
 
 [[tool.uv.index]]
 name = "cbor2-fork"
