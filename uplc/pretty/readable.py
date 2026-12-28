@@ -487,11 +487,10 @@ def _head_and_spine(t):
 
 
 def _builtin_name(fun) -> str:
-    """``pretty fun = pretty $ lowerInitialChar $ show fun`` (Default/Builtins.hs:240)."""
-    from ..ledger_api.versions import haskell_builtin_name
+    """``pretty fun = pretty $ lowerInitialChar $ show fun`` (Default/Builtins.hs:229-230)."""
+    from ..ast import builtin_text_name
 
-    name = haskell_builtin_name(fun)
-    return name[:1].lower() + name[1:]
+    return builtin_text_name(fun)
 
 
 def _term_gen(t, ctx, names):

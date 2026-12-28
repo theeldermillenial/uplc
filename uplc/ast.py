@@ -2048,6 +2048,29 @@ BuiltInFunForceMap.update(
 )
 
 
+_BUILTIN_TEXT_NAMES: Dict["BuiltInFun", str] = {}
+
+
+def builtin_text_name(fun: "BuiltInFun") -> str:
+    """The name a builtin is printed and parsed with: ``bls12_381_G1_add``.
+
+    Haskell's ``instance Pretty DefaultFun`` is ``pretty . lowerInitialChar .
+    show`` (plutus 1.71.0.0, PlutusCore/Default/Builtins.hs), and the parser
+    looks names up in the same text (``cachedBuiltin``,
+    PlutusCore/Parser/Builtin.hs). The enum's own names differ from Haskell's
+    constructors in the case of the BLS12-381 builtins (``Bls12_381_G1_Add``
+    against ``Bls12_381_G1_add``), so the constructor name comes from
+    :func:`uplc.ledger_api.versions.haskell_builtin_name`.
+    """
+    name = _BUILTIN_TEXT_NAMES.get(fun)
+    if name is None:
+        from .ledger_api.versions import haskell_builtin_name
+
+        show = haskell_builtin_name(fun)
+        name = _BUILTIN_TEXT_NAMES[fun] = show[:1].lower() + show[1:]
+    return name
+
+
 def _dumps_term(term: "AST") -> str:
     """The textual form of a term, without recursion.
 
@@ -2091,7 +2114,7 @@ def _dumps_term(term: "AST") -> str:
             for _ in args:
                 parts.append("[")
             parts.append("(force " * t.applied_forces)
-            parts.append(f"(builtin {t.builtin.name[0].lower()}{t.builtin.name[1:]})")
+            parts.append(f"(builtin {builtin_text_name(t.builtin)})")
             parts.append(")" * t.applied_forces)
             for a in reversed(args):
                 stack.append("]")

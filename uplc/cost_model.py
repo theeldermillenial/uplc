@@ -985,10 +985,9 @@ def cost_model_builtin_name(builtin: BuiltInFun) -> str:
     The Python enum name cannot be used: ``Bls12_381_G1_Add`` differs from
     ``Bls12_381_G1_add`` past the first letter.
     """
-    from .ledger_api.versions import haskell_builtin_name
+    from .ast import builtin_text_name
 
-    name = haskell_builtin_name(builtin)
-    return name[:1].lower() + name[1:]
+    return builtin_text_name(builtin)
 
 
 def updated_builtin_cost_model_from_network_config(
