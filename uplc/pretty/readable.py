@@ -487,7 +487,7 @@ def _head_and_spine(t):
 
 
 def _builtin_name(fun) -> str:
-    """``pretty fun = pretty $ lowerInitialChar $ show fun`` (Default/Builtins.hs:229-230)."""
+    """``pretty fun = pretty $ lowerInitialChar $ show fun`` (Default/Builtins.hs:239-240)."""
     from ..ast import builtin_text_name
 
     return builtin_text_name(fun)
