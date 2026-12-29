@@ -28,7 +28,7 @@ the libraries, as cardano-node does.
 | Library | Used for | Version cardano-node 11.2.4 links | How uplc gets it |
 |---|---|---|---|
 | libsecp256k1 | ECDSA and Schnorr (secp256k1) | 0.3.2 (`bitcoin-core/secp256k1` tag `v0.3.2`, commit `acf5c55a`; iohk-nix `cea7b9b1`) | system library, through `python-secp256k1-cardano` |
-| blst | BLS12-381 | 0.3.15 | `pyblst` (bundles its own blst: pyblst 0.3.14 has blst 0.3.16) |
+| blst | BLS12-381 | 0.3.15 (`supranational/blst` tag `v0.3.15`, commit `6d960cd0`, portable build; iohk-nix `cea7b9b1`) | `pyblst`, pinned to the `theeldermillenial/pyblst` fork, which compiles in blst 0.3.15 from that commit (PyPI's pyblst bundles blst 0.3.16); `uplc.crypto_libs.BLST_VERSION` reports it |
 | libsodium | Ed25519 | IOG fork `input-output-hk/libsodium@dbb48cce` | `pynacl` (bundles its own libsodium) |
 
 `python-secp256k1-cardano`, `pyblst` and `pynacl` are dependencies of uplc.
@@ -52,6 +52,10 @@ export PYSECP_SO=/usr/local/lib/libsecp256k1.dylib   # or .so on Linux
 The import checks that the library has the extrakeys and schnorrsig modules
 and the 0.2.0+ API. It cannot read the library version, so matching 0.3.2 is
 up to you; `uplc.crypto_libs.SECP256K1_PATH` tells you which file was loaded.
+
+The pyblst fork (a uv source in `pyproject.toml`) has no prebuilt wheels:
+`uv sync` builds it from source at the pinned commit, which needs a Rust
+toolchain (`cargo`) and a C compiler.
 
 **Opt-out for tooling only.** `UPLC_WITHOUT_CRYPTO=1` (set before the import)
 mirrors a `-with-crypto` build of plutus-core: uplc imports without

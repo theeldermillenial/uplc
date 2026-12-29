@@ -65,8 +65,9 @@ jobs:
 
     - name: Install project
       # cbor2 comes from the prebuilt wheels of the cbor2 6.x fork's
-      # 6.3.0.post1 release (explicit uv index in pyproject.toml); no Rust
-      # toolchain is needed.
+      # 6.3.0.post1 release (explicit uv index in pyproject.toml). pyblst is
+      # built from the pinned commit of the pyblst fork (blst 0.3.15), with
+      # the Rust toolchain the runner image ships.
       run: |
         uv sync --dev
 
