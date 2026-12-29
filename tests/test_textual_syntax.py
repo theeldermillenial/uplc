@@ -114,3 +114,48 @@ def test_plutus_is_the_only_dialect():
     assert dumps(p, UPLCDialect.Plutus) == dumps(p) == dumps(p, "plutus")
     with pytest.raises(ValueError):
         dumps(p, "no-such-dialect")
+
+
+def _haskell_display(fun) -> str:
+    """``display`` of a ``DefaultFun``: ``pretty = pretty . lowerInitialChar . show``.
+
+    plutus 1.71.0.0, PlutusCore/Default/Builtins.hs (``instance Pretty
+    DefaultFun``); the parser looks names up in the same text
+    (``cachedBuiltin``, PlutusCore/Parser/Builtin.hs).
+    """
+    from uplc.ledger_api.versions import haskell_builtin_name
+
+    show = haskell_builtin_name(fun)
+    return show[:1].lower() + show[1:]
+
+
+@pytest.mark.parametrize(
+    "fun, text",
+    [
+        ("Bls12_381_G1_Add", "bls12_381_G1_add"),
+        ("Bls12_381_G2_HashToGroup", "bls12_381_G2_hashToGroup"),
+        ("Bls12_381_MillerLoop", "bls12_381_millerLoop"),
+        ("Bls12_381_MulMlResult", "bls12_381_mulMlResult"),
+        ("Bls12_381_FinalVerify", "bls12_381_finalVerify"),
+        ("Bls12_381_G1_MultiScalarMul", "bls12_381_G1_multiScalarMul"),
+        ("VerifyEd25519Signature", "verifyEd25519Signature"),
+        ("Sha2_256", "sha2_256"),
+    ],
+)
+def test_builtin_prints_haskell_name(fun, text):
+    from uplc.ast import BuiltIn, BuiltInFun
+
+    assert BuiltIn(BuiltInFun[fun]).dumps() == f"(builtin {text})"
+
+
+def test_every_builtin_prints_as_haskell_displays_it():
+    """Every builtin, forced and applied too, prints with Haskell's name and reads back."""
+    from uplc.ast import BuiltIn, BuiltInFun, ForcedBuiltIn, Program
+    from uplc.ast import BuiltinInteger
+
+    for fun in BuiltInFun:
+        name = _haskell_display(fun)
+        assert BuiltIn(fun).dumps() == f"(builtin {name})", fun
+        forced = ForcedBuiltIn(fun, 1, [BuiltinInteger(1)])
+        assert forced.dumps() == f"[(force (builtin {name})) (con integer 1)]", fun
+        assert parse(Program((1, 1, 0), BuiltIn(fun)).dumps()).term.builtin == fun

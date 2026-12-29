@@ -23,7 +23,6 @@ import collections
 import dataclasses
 import hashlib
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -90,25 +89,17 @@ def _same_result(program: Program, value: AST, expected: dict) -> bool:
         return _sha(flat) == expected["result_flat_sha256"]
     # No flat encoding (a BLS12-381 value in the result): compare the text, then
     # up to alpha-equivalence (``eqTermM``) through the parser. Builtin names
-    # compare as the parser reads them, without case: this fork prints
-    # ``bls12_381_G1_Add`` where Haskell prints ``bls12_381_G1_add`` (text only;
-    # held in vibe-node's milestones, owner M7.5.1).
-    ours = _builtin_names_folded(normalize_text(value.dumps()))
-    theirs_text = _builtin_names_folded(expected["result_text"])
+    # are Haskell's own (``bls12_381_G1_add``), so they compare exactly.
+    ours = normalize_text(value.dumps())
+    theirs_text = expected["result_text"]
     if ours == theirs_text:
         return True
-    if "bls12_381_mlresult" in theirs_text:
+    if "bls12_381_mlresult" in theirs_text.lower():
         # Haskell prints a Miller-loop result as ``<opaque>``; there is nothing more to compare.
         return False
     version = ".".join(map(str, program.version))
     theirs = parse(f"(program {version} {expected['result_text']})")
     return eq_term(value, theirs.term)
-
-
-def _builtin_names_folded(text: str) -> str:
-    return re.sub(
-        r"\(builtin (\w+)\)", lambda m: f"(builtin {m.group(1).lower()})", text
-    )
 
 
 def check_counting(program: Program, expected: dict, machine: Machine) -> list:
