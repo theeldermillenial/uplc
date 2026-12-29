@@ -1149,6 +1149,9 @@ def typechecked(*typs):
         # ``uplc.builtin_semantics._UNLIFT_TYPES`` gives the Haskell type
         # (``SomeConstant`` arguments, lists of a concrete element type).
         wrapped_fun.arg_types = typs
+        # The denotation without the check, for a caller that has already
+        # unlifted the arguments to ``typs`` (``uplc.machine``).
+        wrapped_fun.unchecked = fun
         return wrapped_fun
 
     return typecheck_decorator
