@@ -272,6 +272,18 @@ It is not part of the test suite:
 python benchmarks/cek_max_budget.py --reps 20
 ```
 
+`benchmarks/cek_timing_gate.py` times the six workloads of vibe-node's CEK
+timing gate (`tests/oracle/cek_timing_gate_cases.py`) at the devnet's
+`maxTxExUnits` (10,000,000,000 CPU, 140,000,000 memory), through the ledger
+path the gate times (`deserialise_script`, then `evaluate_script_restricting`
+at protocol versions 10 and 11), and prints the median and p99 per workload;
+`--profile FILE` runs each workload once under cProfile instead.
+`tests/test_cek_timing_gate.py` checks the exact budgets against the Haskell
+golden of that gate (`tests/golden/cek_timing_gate_m7.5.6.golden.json`):
+```
+python benchmarks/cek_timing_gate.py --reps 100
+```
+
 
 ## Scope and Contributions
 This is a side product of the development of a pythonic smart contract language for the Cardano blockchain

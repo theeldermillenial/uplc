@@ -111,6 +111,8 @@ for inclusion in uplc:
 | `tests/test_flat_hooks.py`, `tests/test_flat_mutations.py` | #183, `packages/vibe-cardano/tests/plutus/core/test_flat_*.py@0bd9fdc` |
 | `tests/test_ledger_api_versions.py`, `tests/test_ledger_api_param_name.py` | #181, `packages/vibe-cardano/tests/plutus/ledger_api/test_{versions,param_name}.py@8ba5575` |
 | the workloads of `tests/oracle/max_budget_cases.py` | m7.5.0, `benchmarks/plutus_feasibility.py@a2216872` |
+| the workloads of `tests/oracle/cek_timing_gate_cases.py` (`GATE_EXTRA`) | m7.5.6, `infra/devnet/scripts/cek_timing_gate.py@df2c8ec1` |
+| `tests/golden/cek_timing_gate_m7.5.6.golden.json` (recorded by the plutus 1.71.0.0 `uplc`) | m7.5.6, `infra/devnet/results/m7.5.6/golden.json@b435b98b` |
 
 `uplc/ledger_api/is_data.py`, `uplc/ledger_api/assoc_map.py`,
 `uplc/ledger_api/ratio.py`, `uplc/ledger_api/v1/`, `uplc/ledger_api/v2/`,

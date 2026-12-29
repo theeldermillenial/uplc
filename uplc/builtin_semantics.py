@@ -411,10 +411,27 @@ def unlift_arguments(
     the denotation expects (``unIData`` and friends): that fails in the
     denotation, after costing (Builtins.hs:1806-1860).
     """
+    return unlift_with_spec(unlifting_spec(builtin, eval_fun, semvar), arguments)
+
+
+def unlifting_spec(
+    builtin: BuiltInFun, eval_fun, semvar: BuiltinSemanticsVariant
+) -> tuple:
+    """Per argument of ``builtin``: its unlifting type and its operational checks.
+
+    The machine looks this up once per builtin and evaluation
+    (:meth:`uplc.machine.Machine.eval`) and unlifts with
+    :func:`unlift_with_spec`, which is :func:`unlift_arguments` itself.
+    """
     key = (builtin, semvar, eval_fun)
     spec = _UNLIFT_CACHE.get(key)
     if spec is None:
         spec = _UNLIFT_CACHE[key] = _unlifting_of(builtin, eval_fun, semvar)
+    return spec
+
+
+def unlift_with_spec(spec: tuple, arguments: List[AST]) -> bool:
+    """:func:`unlift_arguments` with the builtin's :func:`unlifting_spec` given."""
     wrong_data_constructor = False
     for i, (a, (typ, checks)) in enumerate(zip(arguments, spec)):
         if typ is AST:
@@ -459,6 +476,16 @@ _SOME_CONSTANT_SHAPES = {
     _F.IndexArray: (0, BuiltinArray, _EXPECTED_ARRAY),
     _F.MultiIndexArray: (0, BuiltinArray, _EXPECTED_ARRAY),
 }
+
+
+def checks_after_costing(builtin: BuiltInFun, semvar: BuiltinSemanticsVariant) -> bool:
+    """Whether :func:`check_after_costing` checks anything for ``builtin`` in ``semvar``.
+
+    When it does not, the machine skips the call (it would return at once).
+    """
+    return builtin in _SOME_CONSTANT_SHAPES or (
+        ensurable_byte_string(semvar) and builtin in _ENSURABLE_BYTESTRING_AFTER_COSTING
+    )
 
 
 def check_after_costing(

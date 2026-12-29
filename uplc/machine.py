@@ -6,6 +6,14 @@ the errors of ``PlutusCore.Evaluation.Machine.Exception``
 (:mod:`uplc.evaluation_exception`). The machine, the compile pass in front of
 it and discharge are iterative, so a term of any depth evaluates as in
 Haskell instead of raising ``RecursionError``.
+
+Speed (vibe-node m7.5.12): the machine is the same CEK machine, with the same
+steps, budget spending, results and errors; it is only cheaper to run. Frames
+are tuples, a builtin's lookups are made once per evaluation
+(:class:`_BuiltinPlan`), a builtin application's budget stream is cached by
+argument sizes, and some returns are taken inside the step that leads to them
+(:meth:`Machine._run`). ``tests/test_cek_timing_gate.py`` holds the budgets
+of vibe-node's timing-gate workloads to the Haskell golden.
 """
 
 from typing import List, Optional, Tuple, Union
@@ -13,7 +21,13 @@ from typing import List, Optional, Tuple, Union
 from .ast import *
 from . import ralist
 from .transformer.unique_variables import FreeVariableError
-from .cost_model import CekMachineCostModel, BuiltinCostModel, CekOp, Budget
+from .cost_model import (
+    CekMachineCostModel,
+    BuiltinCostModel,
+    CekOp,
+    Budget,
+    ConstantCost,
+)
 from . import value as _value
 from . import data_codec as _data_codec
 from .evaluation_exception import (
@@ -37,15 +51,19 @@ from .semantics import (
     DEFAULT_SEMANTICS_VARIANT,
 )
 from .builtin_semantics import (
+    SOME_CONSTANT,
     UnliftingError,
+    _cinteger,
     check_after_costing,
-    unlift_arguments,
+    checks_after_costing,
+    unlift_with_spec,
+    unlifting_spec,
     variant_denotation,
     variant_measures,
 )
 from . import ex_memory_usage as _exmem
 from .cost_stream import sum_cost_stream, zip_cost_stream
-from .sat_int import MAX_BOUND, from_integer
+from .sat_int import MAX_BOUND, MIN_BOUND, from_integer
 
 #: ``defaultSlippage`` (Cek/Internal.hs:420-421): the number of machine steps
 #: whose cost accumulates before it is spent.
@@ -378,12 +396,14 @@ class VBuiltin(CekValue):
     discharged, which gives the same term.
     """
 
-    __slots__ = ("fun", "forces", "args")
+    __slots__ = ("fun", "forces", "args", "plan")
 
-    def __init__(self, fun: BuiltInFun, forces: int, args: tuple):
+    def __init__(self, fun: BuiltInFun, forces: int, args: tuple, plan=None):
         self.fun = fun
         self.forces = forces
         self.args = args
+        # The machine's :class:`_BuiltinPlan` for ``fun`` (not part of the value).
+        self.plan = plan
 
 
 class VConstr(CekValue):
@@ -398,90 +418,38 @@ class VConstr(CekValue):
 
 # --- Contexts (``Context``, Internal.hs:724-751) -----------------------------------------
 #
-# The context is a linked list of frames ending in ``None`` (``NoFrame``).
+# The context is a linked list of frames ending in ``None`` (``NoFrame``). A
+# frame is a tuple whose first two items are its kind and the rest of the
+# context (tuples are much cheaper to build than objects, and the machine
+# builds one or two per step):
+#
+# * ``(F_AWAIT_FUN_TERM, ctx, env, arg)``: ``FrameAwaitFunTerm env arg``, ``[_ (M, env)]``;
+# * ``(F_AWAIT_ARG, ctx, fun)``: ``FrameAwaitArg fun``, ``[V _]``;
+# * ``(F_AWAIT_ARG_LAM, ctx, body, env)``: ``FrameAwaitArg (VLamAbs _ body env)``,
+#   the same frame for a function that is a lambda, which the machine has not
+#   built as a value because nothing but this frame ever sees it;
+# * ``(F_AWAIT_FUN_VALUE, ctx, arg)``: one argument of ``FrameAwaitFunValueN``
+#   / ``FrameAwaitFunConN``, ``[_ V]``;
+# * ``(F_FORCE, ctx)``: ``FrameForce``, ``(force _)``;
+# * ``(F_CONSTR, ctx, env, tag, todo, next, done)``: ``FrameConstr env tag todo done``,
+#   ``(constr i V0 .. Vj-1 _ Nj .. Nn)``;
+# * ``(F_CASES, ctx, env, branches)``: ``FrameCases env branches``, ``(case _ C0 .. Cn)``.
 
-F_AWAIT_ARG, F_AWAIT_FUN_TERM, F_AWAIT_FUN_VALUE, F_FORCE, F_CONSTR, F_CASES = range(6)
-
-
-class _Frame:
-    __slots__ = ("k", "ctx")
-
-
-class FrameAwaitArg(_Frame):
-    """``FrameAwaitArg fun``: ``[V _]``."""
-
-    __slots__ = ("fun",)
-
-    def __init__(self, fun, ctx):
-        self.k = F_AWAIT_ARG
-        self.fun = fun
-        self.ctx = ctx
-
-
-class FrameAwaitFunTerm(_Frame):
-    """``FrameAwaitFunTerm env arg``: ``[_ (M, env)]``."""
-
-    __slots__ = ("env", "arg")
-
-    def __init__(self, env, arg: TTerm, ctx):
-        self.k = F_AWAIT_FUN_TERM
-        self.env = env
-        self.arg = arg
-        self.ctx = ctx
-
-
-class FrameAwaitFunValue(_Frame):
-    """One argument of ``FrameAwaitFunValueN`` / ``FrameAwaitFunConN``: ``[_ V]``."""
-
-    __slots__ = ("arg",)
-
-    def __init__(self, arg, ctx):
-        self.k = F_AWAIT_FUN_VALUE
-        self.arg = arg
-        self.ctx = ctx
-
-
-class FrameForce(_Frame):
-    """``FrameForce``: ``(force _)``."""
-
-    __slots__ = ()
-
-    def __init__(self, ctx):
-        self.k = F_FORCE
-        self.ctx = ctx
-
-
-class FrameConstr(_Frame):
-    """``FrameConstr env tag todo done``: ``(constr i V0 .. Vj-1 _ Nj .. Nn)``."""
-
-    __slots__ = ("env", "tag", "todo", "next", "done")
-
-    def __init__(self, env, tag: int, todo: tuple, nxt: int, done: list, ctx):
-        self.k = F_CONSTR
-        self.env = env
-        self.tag = tag
-        self.todo = todo
-        self.next = nxt
-        self.done = done
-        self.ctx = ctx
-
-
-class FrameCases(_Frame):
-    """``FrameCases env branches``: ``(case _ C0 .. Cn)``."""
-
-    __slots__ = ("env", "branches")
-
-    def __init__(self, env, branches: tuple, ctx):
-        self.k = F_CASES
-        self.env = env
-        self.branches = branches
-        self.ctx = ctx
+(
+    F_AWAIT_ARG,
+    F_AWAIT_FUN_TERM,
+    F_AWAIT_FUN_VALUE,
+    F_FORCE,
+    F_CONSTR,
+    F_CASES,
+    F_AWAIT_ARG_LAM,
+) = range(7)
 
 
 def _push_args(fields, ctx):
     """``FrameAwaitFunValueN``: apply the next computed term to ``fields`` in order."""
     for v in reversed(fields):
-        ctx = FrameAwaitFunValue(v, ctx)
+        ctx = (F_AWAIT_FUN_VALUE, ctx, v)
     return ctx
 
 
@@ -842,6 +810,223 @@ class ComputationResult:
         return f"ComputationResult({kind}, cost={self.cost!r}, logs={self.logs!r})"
 
 
+# --- Per-evaluation builtin plans ----------------------------------------------------------
+#
+# What the machine needs to know about a builtin does not change during an
+# evaluation: its forces and arity, its denotation in the semantics variant,
+# its unlifting types and checks, its argument measures and its costing
+# functions. A ``_BuiltinPlan`` looks them up once per builtin and evaluation
+# (the lookups were most of the cost of a cheap builtin) and caches the
+# application's ``ExBudgetStream``, which depends only on the argument size
+# streams (``runCostingFunNArguments``, CostingFun/Core.hs):
+#
+# * a builtin whose CPU and memory costing functions are both constant has one
+#   stream, ``[(cpu, mem)]``, and never measures its arguments (as Haskell's
+#   lazy ``memoryUsage``: a constant costing function does not force it);
+# * otherwise, when every argument's size stream is one element that is
+#   cheap and safe to compute (an integer, a bytestring, a unit or a boolean
+#   under ``memoryUsage``, a non-constant value, any argument under a measure
+#   of 1), the stream is cached under those sizes; any other argument takes
+#   :func:`builtin_budget_stream` itself.
+#
+# Nothing here changes what is spent or when: the machine still unlifts every
+# argument before costing, spends the stream element by element, and only
+# then runs the denotation.
+
+#: ``memoryUsageInteger`` is 1 for ``|i| < 2^64`` (one 64-bit word), and such
+#: an integer is within the ``CInteger`` bounds (``_cinteger``).
+_ONE_WORD = 1 << 64
+
+#: ``memoryUsage`` of these is ``[1]`` (``instance ExMemoryUsage (CekValue ..)``
+#: and the ``()`` and ``Bool`` instances).
+_SIZE_ONE_TYPES = frozenset(
+    (BuiltinUnit, BuiltinBool, VDelay, VLamAbs, VBuiltin, VConstr)
+)
+
+_SIZE_DEFAULT, _SIZE_ONE, _SIZE_OTHER = range(3)
+
+#: The number of size keys a plan caches streams for.
+_STREAM_CACHE_LIMIT = 4096
+
+#: ``two_ints`` denotations on the integers themselves: for two arguments that
+#: are exactly ``BuiltinInteger`` the denotation's own type check passes and it
+#: computes this (``BuiltinInteger.__add__`` and friends).
+_FAST_INTEGER_DENOTATIONS = {
+    BuiltInFun.AddInteger: lambda x, y: BuiltinInteger(x + y),
+    BuiltInFun.SubtractInteger: lambda x, y: BuiltinInteger(x - y),
+    BuiltInFun.MultiplyInteger: lambda x, y: BuiltinInteger(x * y),
+    BuiltInFun.EqualsInteger: lambda x, y: BuiltinBool(x == y),
+    BuiltInFun.LessThanInteger: lambda x, y: BuiltinBool(x < y),
+    BuiltInFun.LessThanEqualsInteger: lambda x, y: BuiltinBool(x <= y),
+}
+
+#: The denotations the fast ones stand for: a fast one is used only while the
+#: builtin's denotation is still this one.
+_FAST_INTEGER_STANDS_FOR = {f: BuiltInFunEvalMap[f] for f in _FAST_INTEGER_DENOTATIONS}
+
+_N_BUILTINS = max(f.value for f in BuiltInFun) + 1
+
+
+def _exact_test(types: tuple):
+    """``args -> bool``: is every argument exactly of its type (``None``: any value)?"""
+    pos = tuple((i, t) for i, t in enumerate(types) if t is not None)
+    if not pos:
+        return lambda args: True
+    if len(pos) == 1:
+        ((i0, t0),) = pos
+        return lambda args: type(args[i0]) is t0
+    if len(pos) == 2:
+        (i0, t0), (i1, t1) = pos
+        return lambda args: type(args[i0]) is t0 and type(args[i1]) is t1
+    return lambda args: all(type(args[i]) is t for i, t in pos)
+
+
+class _BuiltinPlan:
+    """What the machine looks up about one builtin, once per evaluation."""
+
+    __slots__ = (
+        "fun",
+        "forces",
+        "by_forces",
+        "unforced",
+        "model",
+        "variant",
+        "eval_fun",
+        "arity",
+        "spec",
+        "exact",
+        "checks",
+        "small_int_checks",
+        "denotation",
+        "fast_integer",
+        "unchecked",
+        "after_costing",
+        "trace",
+        "const_stream",
+        "size_kinds",
+        "int_pair",
+        "streams",
+    )
+
+    def __init__(self, fun: BuiltInFun, model: BuiltinCostModel, variant):
+        self.fun = fun
+        self.forces = BuiltInFunForceMap[fun]
+        #: ``VBuiltin fun`` after 0, 1, .. ``forces`` forces and no arguments
+        #: (values are immutable, so the machine shares them).
+        self.by_forces = tuple(
+            VBuiltin(fun, f, (), self) for f in range(self.forces + 1)
+        )
+        self.unforced = self.by_forces[0]
+        self.model = model
+        self.variant = variant
+        self.eval_fun = eval_fun = BuiltInFunEvalMap.get(fun)
+        self.trace = fun == BuiltInFun.Trace
+        self.exact = None
+        self.fast_integer = None
+        self.unchecked = None
+        self.const_stream = None
+        self.size_kinds = None
+        self.int_pair = False
+        self.streams = {}
+        if eval_fun is None:
+            self.arity = None
+            return
+        self.arity = arity = eval_fun.__code__.co_argcount
+        self.spec = spec = unlifting_spec(fun, eval_fun, variant)
+        self.denotation = variant_denotation(fun, variant) or eval_fun
+        self.after_costing = checks_after_costing(fun, variant)
+        # The fast unlifting: when every argument is exactly of its unlifting
+        # class (or the builtin takes any value there), ``unlift_with_spec``
+        # would run only the arguments' bounds checks, in this order, and find
+        # no Data mismatch.
+        types = None
+        if all(typ is not SOME_CONSTANT and isinstance(typ, type) for typ, _ in spec):
+            types = tuple(None if typ is AST else typ for typ, _ in spec)
+            self.exact = _exact_test(types)
+            self.checks = tuple((i, c) for i, (_, cs) in enumerate(spec) for c in cs)
+            self.small_int_checks = tuple(
+                (i, c) for i, c in self.checks if c is not _cinteger
+            )
+            # ``typechecked``'s denotation checks ``isinstance(a, typ)`` for its
+            # ``arg_types``: when those are the unlifting types, an exact
+            # argument passes it.
+            unchecked = getattr(eval_fun, "unchecked", None)
+            if (
+                unchecked is not None
+                and self.denotation is eval_fun
+                and tuple(typ for typ, _ in spec) == tuple(eval_fun.arg_types)
+            ):
+                self.unchecked = unchecked
+            if (
+                self.denotation is eval_fun
+                and _FAST_INTEGER_STANDS_FOR.get(fun) is eval_fun
+                and types == (BuiltinInteger, BuiltinInteger)
+            ):
+                self.fast_integer = _FAST_INTEGER_DENOTATIONS[fun]
+        if fun not in model.cpu or fun not in model.memory:
+            # ``builtin_budget_stream`` raises, after unlifting.
+            return
+        cpu, mem = model.cpu[fun], model.memory[fun]
+        if type(cpu) is ConstantCost and type(mem) is ConstantCost:
+            self.const_stream = ((cpu.constant, mem.constant),)
+            return
+        measures = _measures(fun, variant)
+        kinds = []
+        for i in range(arity):
+            m = measures[i] if measures is not None and i < len(measures) else None
+            m = m or _exmem.memory_usage
+            if m is _exmem.memory_usage:
+                kinds.append(_SIZE_DEFAULT)
+            elif m is _exmem.one:
+                kinds.append(_SIZE_ONE)
+            else:
+                kinds.append(_SIZE_OTHER)
+        if _SIZE_OTHER not in kinds:
+            self.size_kinds = tuple(kinds)
+            self.int_pair = types == (
+                BuiltinInteger,
+                BuiltinInteger,
+            ) and self.size_kinds == (
+                _SIZE_DEFAULT,
+                _SIZE_DEFAULT,
+            )
+
+    def budget_stream(self, args: tuple):
+        """The ``ExBudgetStream`` of the saturated application to ``args``."""
+        kinds = self.size_kinds
+        if kinds is None:
+            return builtin_budget_stream(self.model, self.fun, args, self.variant)
+        key = []
+        for a, kind in zip(args, kinds):
+            if kind == _SIZE_ONE:
+                key.append(1)
+                continue
+            t = type(a)
+            if t is BuiltinInteger:
+                v = a.value
+                key.append(
+                    1 if -_ONE_WORD < v < _ONE_WORD else _exmem.memory_usage_integer(v)
+                )
+            elif t is BuiltinByteString:
+                key.append(_exmem._byte_string_words(len(a.value)))
+            elif t in _SIZE_ONE_TYPES:
+                key.append(1)
+            else:
+                return builtin_budget_stream(self.model, self.fun, args, self.variant)
+        return self.cached_stream(tuple(key), args)
+
+    def cached_stream(self, key: tuple, args: tuple):
+        """The stream for argument sizes ``key`` (one element each) of ``args``."""
+        stream = self.streams.get(key)
+        if stream is None:
+            stream = tuple(
+                builtin_budget_stream(self.model, self.fun, args, self.variant)
+            )
+            if len(self.streams) < _STREAM_CACHE_LIMIT:
+                self.streams[key] = stream
+        return stream
+
+
 class Machine:
     """The CEK machine (``UntypedPlutusCore.Evaluation.Machine.Cek.Internal``).
 
@@ -966,6 +1151,7 @@ class Machine:
             return ComputationResult(e, [], Budget(0, 0))
         self._start_budgeting()
         self.logs = []
+        self._plans = [None] * _N_BUILTINS
         caser = self.builtin_caser
         if caser is None:
             from .ledger_api.machine_parameters import caser_for
@@ -995,19 +1181,45 @@ class Machine:
         return ComputationResult(value=value, logs=self.logs, cost=self._spent())
 
     def _run(self, term: TTerm):
-        """``computeCek`` / ``returnCek`` as one loop (Internal.hs:812-1011)."""
+        """``computeCek`` / ``returnCek`` (Internal.hs:812-1011).
+
+        Two loops: the inner ``computeCek`` loop runs until a step yields a
+        value, the ``returnCek`` loop until a frame yields a term to compute.
+        Every compute step is counted (``stepAndMaybeSpend``) before it acts,
+        so the budget is spent at the same points, in the same order, as in
+        Haskell.
+
+        Some returns are taken inside the step that leads to them, exactly as
+        ``returnCek`` would take them next (a return counts no step and spends
+        nothing), so that no value or frame is built that nothing else could
+        see:
+
+        * a lambda returned to ``FrameAwaitFunTerm``: the argument is computed
+          awaiting the lambda's body and environment;
+        * a ``delay`` returned to ``FrameForce``: its body is computed;
+        * returning to ``FrameAwaitFunTerm`` (also from a lambda) when the
+          argument is a variable or a constant: the argument's step is taken
+          (counted, then looked up) and the function applied to its value, as
+          ``returnCek (FrameAwaitArg f)`` would next.
+        """
         counts = [0] * _NUM_STEP_KINDS
         total = 0
         slippage = self.slippage
-        env = ralist.EMPTY
-        ctx = None
+        spend_accumulated = self._spend_accumulated
+        apply_builtin = self._apply_builtin
+        eval_builtin_app = self._eval_builtin_app
+        force_builtin = self._force_builtin
+        plans = self._plans
+        plan_for = self._plan_for
         cons = ralist.cons
         index_one = ralist.index_one
         missing = ralist.MISSING
-        computing = True
+        env = ralist.EMPTY
+        ctx = None
         value = None
         while True:
-            if computing:
+            # computeCek
+            while True:
                 k = term.k
                 if k == K_ERROR:
                     # No step is counted for ``error`` (Internal.hs:874-875).
@@ -1016,105 +1228,245 @@ class Machine:
                 counts[k] += 1
                 total += 1
                 if total >= slippage:
-                    self._spend_accumulated(counts)
+                    spend_accumulated(counts)
                     total = 0
-                if k == K_VAR:
-                    value = index_one(env, term.index)
-                    if value is missing:
-                        raise OpenTermEvaluatedMachineError(
-                            _TermCause(term, ralist.EMPTY)
-                        )
-                    computing = False
-                elif k == K_APPLY:
-                    ctx = FrameAwaitFunTerm(env, term.arg, ctx)
+                if k == K_APPLY:
+                    ctx = (F_AWAIT_FUN_TERM, ctx, env, term.arg)
                     term = term.fun
+                elif k == K_VAR:
+                    i = term.index
+                    if i == 1 and env is not None:
+                        # ``index_one(env, 1)``: the root of the first tree.
+                        value = env[1][0]
+                    elif (
+                        i == 2
+                        and env is not None
+                        and (env[0] != 1 or env[2] is not None)
+                    ):
+                        # ``index_one(env, 2)``: the root of the second tree if
+                        # the first is a leaf, else the first tree's left child.
+                        value = env[2][1][0] if env[0] == 1 else env[1][1][0]
+                    else:
+                        value = index_one(env, i)
+                        if value is missing:
+                            raise OpenTermEvaluatedMachineError(
+                                _TermCause(term, ralist.EMPTY)
+                            )
+                    break
                 elif k == K_LAM:
-                    value = VLamAbs(term.name, term.body, env)
-                    computing = False
-                elif k == K_CONST:
-                    value = term.value
-                    computing = False
+                    if ctx is None or ctx[0] != F_AWAIT_FUN_TERM:
+                        value = VLamAbs(term.name, term.body, env)
+                        break
+                    # returnCek (FrameAwaitFunTerm argEnv arg) (VLamAbs _ body env)
+                    frame = ctx
+                    arg = frame[3]
+                    ak = arg.k
+                    if ak != K_VAR and ak != K_CONST:
+                        # Compute the argument, awaiting the lambda.
+                        ctx = (F_AWAIT_ARG_LAM, frame[1], term.body, env)
+                        env = frame[2]
+                        term = arg
+                        continue
+                    # The argument's step ...
+                    counts[ak] += 1
+                    total += 1
+                    if total >= slippage:
+                        spend_accumulated(counts)
+                        total = 0
+                    if ak == K_CONST:
+                        value = arg.value
+                    else:
+                        aenv = frame[2]
+                        i = arg.index
+                        if i == 1 and aenv is not None:
+                            value = aenv[1][0]
+                        elif (
+                            i == 2
+                            and aenv is not None
+                            and (aenv[0] != 1 or aenv[2] is not None)
+                        ):
+                            value = aenv[2][1][0] if aenv[0] == 1 else aenv[1][1][0]
+                        else:
+                            value = index_one(aenv, i)
+                            if value is missing:
+                                raise OpenTermEvaluatedMachineError(
+                                    _TermCause(arg, ralist.EMPTY)
+                                )
+                    # ... and applyEvaluate (VLamAbs _ body env) value.
+                    ctx = frame[1]
+                    term = term.body
+                    # ``cons value env`` (ralist.cons)
+                    if env is not None:
+                        rest = env[2]
+                        if rest is not None and env[0] == rest[0]:
+                            env = ((env[0] << 1) | 1, (value, env[1], rest[1]), rest[2])
+                        else:
+                            env = (1, (value, None, None), env)
+                    else:
+                        env = (1, (value, None, None), None)
                 elif k == K_FORCE:
-                    ctx = FrameForce(ctx)
+                    ctx = (F_FORCE, ctx)
                     term = term.body
                 elif k == K_DELAY:
-                    value = VDelay(term.body, env)
-                    computing = False
+                    if ctx is not None and ctx[0] == F_FORCE:
+                        # returnCek FrameForce (VDelay body env): forceEvaluate.
+                        ctx = ctx[1]
+                        term = term.body
+                    else:
+                        value = VDelay(term.body, env)
+                        break
+                elif k == K_CONST:
+                    value = term.value
+                    break
                 elif k == K_BUILTIN:
-                    value = VBuiltin(term.fun, 0, ())
-                    computing = False
+                    fun = term.fun
+                    value = (plans[fun._value_] or plan_for(fun)).unforced
+                    break
                 elif k == K_CONSTR:
                     fields = term.fields
                     if fields:
-                        ctx = FrameConstr(env, term.tag, fields, 1, [], ctx)
+                        ctx = (F_CONSTR, ctx, env, term.tag, fields, 1, [])
                         term = fields[0]
                     else:
                         value = VConstr(term.tag, ())
-                        computing = False
+                        break
                 else:  # K_CASE
-                    ctx = FrameCases(env, term.branches, ctx)
+                    ctx = (F_CASES, ctx, env, term.branches)
                     term = term.scrutinee
-                continue
 
             # returnCek
-            if ctx is None:
-                self._spend_accumulated(counts)
-                return value
-            fk = ctx.k
-            if fk == F_AWAIT_FUN_TERM:
-                env = ctx.env
-                term = ctx.arg
-                ctx = FrameAwaitArg(value, ctx.ctx)
-                computing = True
-            elif fk == F_AWAIT_ARG:
-                fun = ctx.fun
-                ctx = ctx.ctx
-                # applyEvaluate
+            while True:
+                if ctx is None:
+                    spend_accumulated(counts)
+                    return value
+                fk = ctx[0]
+                if fk == F_AWAIT_FUN_TERM:
+                    arg = ctx[3]
+                    ak = arg.k
+                    if ak != K_VAR and ak != K_CONST:
+                        env = ctx[2]
+                        term = arg
+                        ctx = (F_AWAIT_ARG, ctx[1], value)
+                        break
+                    # The argument's step ...
+                    counts[ak] += 1
+                    total += 1
+                    if total >= slippage:
+                        spend_accumulated(counts)
+                        total = 0
+                    fun = value
+                    if ak == K_CONST:
+                        value = arg.value
+                    else:
+                        aenv = ctx[2]
+                        i = arg.index
+                        if i == 1 and aenv is not None:
+                            value = aenv[1][0]
+                        elif (
+                            i == 2
+                            and aenv is not None
+                            and (aenv[0] != 1 or aenv[2] is not None)
+                        ):
+                            value = aenv[2][1][0] if aenv[0] == 1 else aenv[1][1][0]
+                        else:
+                            value = index_one(aenv, i)
+                            if value is missing:
+                                raise OpenTermEvaluatedMachineError(
+                                    _TermCause(arg, ralist.EMPTY)
+                                )
+                    # ... and returnCek (FrameAwaitArg fun) value.
+                    ctx = ctx[1]
+                elif fk == F_AWAIT_ARG_LAM:
+                    # applyEvaluate (VLamAbs _ body lamEnv) value
+                    term = ctx[2]
+                    env = ctx[3]
+                    # ``cons value env`` (ralist.cons)
+                    if env is not None:
+                        rest = env[2]
+                        if rest is not None and env[0] == rest[0]:
+                            env = ((env[0] << 1) | 1, (value, env[1], rest[1]), rest[2])
+                        else:
+                            env = (1, (value, None, None), env)
+                    else:
+                        env = (1, (value, None, None), None)
+                    ctx = ctx[1]
+                    break
+                elif fk == F_AWAIT_ARG:
+                    fun = ctx[2]
+                    ctx = ctx[1]
+                elif fk == F_FORCE:
+                    ctx = ctx[1]
+                    # forceEvaluate
+                    if type(value) is VDelay:
+                        env = value.env
+                        term = value.body
+                        break
+                    if type(value) is VBuiltin:
+                        plan = value.plan
+                        if (
+                            plan is not None
+                            and value.forces < plan.forces
+                            and not value.args
+                        ):
+                            # ``_force_builtin`` without its failures.
+                            value = plan.by_forces[value.forces + 1]
+                            continue
+                    value = force_builtin(value)
+                    continue
+                elif fk == F_AWAIT_FUN_VALUE:
+                    arg = ctx[2]
+                    ctx = ctx[1]
+                    if type(value) is VLamAbs:
+                        env = cons(arg, value.env)
+                        term = value.body
+                        break
+                    value = apply_builtin(value, arg)
+                    continue
+                elif fk == F_CONSTR:
+                    _, parent, cenv, tag, todo, i, done = ctx
+                    done.append(value)
+                    if i < len(todo):
+                        env = cenv
+                        term = todo[i]
+                        ctx = (F_CONSTR, parent, cenv, tag, todo, i + 1, done)
+                        break
+                    value = VConstr(tag, tuple(done))
+                    ctx = parent
+                    continue
+                else:  # F_CASES
+                    env = ctx[2]
+                    branches = ctx[3]
+                    ctx = ctx[1]
+                    term, fields = self._select_branch(value, branches)
+                    if fields:
+                        ctx = _push_args(fields, ctx)
+                    break
+
+                # applyEvaluate fun value (FrameAwaitArg, and its fused form)
                 if type(fun) is VLamAbs:
-                    env = cons(value, fun.env)
+                    env = fun.env
+                    # ``cons value env`` (ralist.cons)
+                    if env is not None:
+                        rest = env[2]
+                        if rest is not None and env[0] == rest[0]:
+                            env = ((env[0] << 1) | 1, (value, env[1], rest[1]), rest[2])
+                        else:
+                            env = (1, (value, None, None), env)
+                    else:
+                        env = (1, (value, None, None), None)
                     term = fun.body
-                    computing = True
-                else:
-                    value = self._apply_builtin(fun, value)
-            elif fk == F_AWAIT_FUN_VALUE:
-                arg = ctx.arg
-                ctx = ctx.ctx
-                if type(value) is VLamAbs:
-                    env = cons(arg, value.env)
-                    term = value.body
-                    computing = True
-                else:
-                    value = self._apply_builtin(value, arg)
-            elif fk == F_FORCE:
-                ctx = ctx.ctx
-                # forceEvaluate
-                if type(value) is VDelay:
-                    env = value.env
-                    term = value.body
-                    computing = True
-                else:
-                    value = self._force_builtin(value)
-            elif fk == F_CONSTR:
-                done = ctx.done
-                done.append(value)
-                todo = ctx.todo
-                i = ctx.next
-                if i < len(todo):
-                    env = ctx.env
-                    term = todo[i]
-                    ctx = FrameConstr(env, ctx.tag, todo, i + 1, done, ctx.ctx)
-                    computing = True
-                else:
-                    value = VConstr(ctx.tag, tuple(done))
-                    ctx = ctx.ctx
-            else:  # F_CASES
-                env = ctx.env
-                branches = ctx.branches
-                ctx = ctx.ctx
-                term, fields = self._select_branch(value, branches)
-                if fields:
-                    ctx = _push_args(fields, ctx)
-                computing = True
+                    break
+                if type(fun) is VBuiltin:
+                    plan = fun.plan
+                    if plan is not None and fun.forces == plan.forces and plan.arity:
+                        # ``_apply_builtin`` without its failures.
+                        args = fun.args + (value,)
+                        if len(args) == plan.arity:
+                            value = eval_builtin_app(plan, args)
+                        else:
+                            value = VBuiltin(fun.fun, fun.forces, args, plan)
+                        continue
+                value = apply_builtin(fun, value)
 
     def _select_branch(self, value, branches: tuple):
         """``returnCek (FrameCases ..)`` (Internal.hs:931-950): the branch and its arguments."""
@@ -1181,11 +1533,23 @@ class Machine:
             return _out_of_bounds(c, n)
         return f"{c.typestring()} isn't supported in 'case'"
 
+    # --- builtins -------------------------------------------------------------------
+
+    def _plan_for(self, fun: BuiltInFun) -> "_BuiltinPlan":
+        """The :class:`_BuiltinPlan` of ``fun`` for this evaluation, made on first use."""
+        plan = self._plans[fun._value_]
+        if plan is None:
+            plan = self._plans[fun._value_] = _BuiltinPlan(
+                fun, self.builtin_cost_model, self.semantics_variant
+            )
+        return plan
+
     def _force_builtin(self, value):
         """``forceEvaluate`` on a value that is not a ``delay`` (Internal.hs:962-977)."""
         if type(value) is VBuiltin:
-            if value.forces < BuiltInFunForceMap[value.fun] and not value.args:
-                return VBuiltin(value.fun, value.forces + 1, value.args)
+            plan = value.plan or self._plan_for(value.fun)
+            if value.forces < plan.forces and not value.args:
+                return plan.by_forces[value.forces + 1]
             raise BuiltinTermArgumentExpectedMachineError(ForcedCause(value))
         raise NonPolymorphicInstantiationMachineError(value)
 
@@ -1193,44 +1557,62 @@ class Machine:
         """``applyEvaluate`` on a value that is not a lambda (Internal.hs:991-1008)."""
         if type(fun) is not VBuiltin:
             raise NonFunctionalApplicationMachineError(fun)
-        builtin = fun.fun
-        if fun.forces != BuiltInFunForceMap[builtin]:
+        plan = fun.plan or self._plan_for(fun.fun)
+        if fun.forces != plan.forces:
             # The builtin expects a force next.
             raise UnexpectedBuiltinTermArgumentMachineError(
-                VBuiltin(builtin, fun.forces, fun.args + (arg,))
+                VBuiltin(fun.fun, fun.forces, fun.args + (arg,))
             )
-        eval_fun = BuiltInFunEvalMap.get(builtin)
-        if eval_fun is None:
+        if plan.eval_fun is None:
             # Decodable and parseable, but uplc has no denotation for it: a bug,
             # never a script failure.
             raise NotImplementedError(
-                f"builtin {builtin.name} is not implemented in uplc"
+                f"builtin {fun.fun.name} is not implemented in uplc"
             )
         args = fun.args + (arg,)
-        if eval_fun.__code__.co_argcount != len(args):
-            return VBuiltin(builtin, fun.forces, args)
-        return self._eval_builtin_app(builtin, eval_fun, args)
+        if len(args) != plan.arity:
+            return VBuiltin(fun.fun, fun.forces, args, plan)
+        return self._eval_builtin_app(plan, args)
 
-    def _eval_builtin_app(self, builtin: BuiltInFun, eval_fun, args: tuple):
+    def _eval_builtin_app(self, plan: "_BuiltinPlan", args: tuple):
         """``evalBuiltinApp`` of a saturated application (Internal.hs:1058-1076)."""
-        variant = self.semantics_variant
-        arguments = list(args)
+        builtin = plan.fun
         # Every argument is unlifted, left to right, before the application is
         # costed (deferred unlifting, PlutusCore/Builtin/Meaning.hs:231-260): an
         # argument of the wrong type is a structural unlifting error, one out
         # of the bounds of its Haskell type an operational one
         # (``builtinErrorToEvaluationError``, Cek/Internal.hs:519-523).
+        exact = plan.exact is not None and plan.exact(args)
+        stream = plan.const_stream
         try:
-            wrong_data_constructor = unlift_arguments(
-                builtin, eval_fun, arguments, variant
-            )
+            if exact:
+                if plan.int_pair:
+                    x = args[0].value
+                    y = args[1].value
+                    if -_ONE_WORD < x < _ONE_WORD and -_ONE_WORD < y < _ONE_WORD:
+                        # Both one word: within the ``CInteger`` bounds, and
+                        # both measure 1.
+                        for i, check in plan.small_int_checks:
+                            check(args[i])
+                        stream = plan.streams.get((1, 1)) or plan.cached_stream(
+                            (1, 1), args
+                        )
+                    else:
+                        for i, check in plan.checks:
+                            check(args[i])
+                else:
+                    for i, check in plan.checks:
+                        check(args[i])
+                wrong_data_constructor = False
+            else:
+                wrong_data_constructor = unlift_with_spec(plan.spec, args)
         except BuiltinTypeError as e:
             raise UnliftingMachineError(
-                str(e), VBuiltin(builtin, BuiltInFunForceMap[builtin], args)
+                str(e), VBuiltin(builtin, plan.forces, args)
             ) from None
         except UnliftingError as e:
             raise CekEvaluationFailure(
-                VBuiltin(builtin, BuiltInFunForceMap[builtin], args), str(e)
+                VBuiltin(builtin, plan.forces, args), str(e)
             ) from None
         # Spend the ``ExBudgetStream`` of the application element by element
         # (``spendBudgetStream``, Cek/Internal.hs:1058-1076): the CPU and memory
@@ -1238,38 +1620,62 @@ class Machine:
         # streams of the arguments and their streams are zipped
         # (``runCostingFunNArguments``, CostingFun/Core.hs). Running out part
         # way through is a ``CekOutOfExError`` at that element.
-        spend = self._spend
-        for cpu, mem in builtin_budget_stream(
-            self.builtin_cost_model, builtin, arguments, variant
-        ):
-            spend(cpu, mem)
+        if stream is None:
+            stream = plan.budget_stream(args)
+        if self._counting:
+            spend = self._spend
+            for cpu, mem in stream:
+                spend(cpu, mem)
+        else:
+            # ``_spend`` in restricting mode, inline.
+            cpu_left = self._cpu
+            mem_left = self._mem
+            for cpu, mem in stream:
+                cpu_left -= cpu
+                mem_left -= mem
+                if not MIN_BOUND <= cpu_left <= MAX_BOUND:
+                    cpu_left = from_integer(cpu_left)
+                if not MIN_BOUND <= mem_left <= MAX_BOUND:
+                    mem_left = from_integer(mem_left)
+                if cpu_left < 0 or mem_left < 0:
+                    self._cpu = cpu_left
+                    self._mem = mem_left
+                    raise CekOutOfExError(Budget(cpu_left, mem_left))
+            self._cpu = cpu_left
+            self._mem = mem_left
         if wrong_data_constructor:
             raise CekEvaluationFailure(
-                VBuiltin(builtin, BuiltInFunForceMap[builtin], args),
+                VBuiltin(builtin, plan.forces, args),
                 f"{builtin.name}: unexpected Data constructor",
             )
-        denotation = variant_denotation(builtin, variant) or eval_fun
         try:
-            check_after_costing(builtin, arguments, variant)
-            res = denotation(*arguments)
+            if plan.after_costing:
+                check_after_costing(builtin, args, self.semantics_variant)
+            if exact and plan.fast_integer is not None:
+                # Both arguments are exactly ``BuiltinInteger`` (``two_ints``).
+                res = plan.fast_integer(args[0].value, args[1].value)
+            elif exact and plan.unchecked is not None:
+                res = plan.unchecked(*args)
+            else:
+                res = plan.denotation(*args)
         except BuiltinTypeError as e:
             # A structural unlifting error: an argument of the wrong type or a
             # non-constant (``typeMismatchError``, ``notAConstant``).
             raise UnliftingMachineError(
-                str(e), VBuiltin(builtin, BuiltInFunForceMap[builtin], args)
+                str(e), VBuiltin(builtin, plan.forces, args)
             ) from None
         except UnliftingError as e:
             raise CekEvaluationFailure(
-                VBuiltin(builtin, BuiltInFunForceMap[builtin], args), str(e)
+                VBuiltin(builtin, plan.forces, args), str(e)
             ) from None
         except _BUILTIN_FAILURES as e:
             raise CekEvaluationFailure(
-                VBuiltin(builtin, BuiltInFunForceMap[builtin], args),
+                VBuiltin(builtin, plan.forces, args),
                 f"{type(e).__name__}: {e}",
             ) from None
-        if builtin == BuiltInFun.Trace:
+        if plan.trace:
             # ``trace`` emits its message (BuiltinSuccessWithLogs).
-            self.logs.append(arguments[0].value)
+            self.logs.append(args[0].value)
         return res
 
 
